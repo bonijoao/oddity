@@ -17,6 +17,9 @@ Description: Parameter-free, unsupervised outlier detection for tabular data.
     Both methods estimate tail probabilities from empirical distributions and
     require no tuning parameters.
 License: MIT + file LICENSE
+Imports:
+    rlang,
+    utils
 Depends: R (>= 4.1)
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
