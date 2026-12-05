@@ -8,6 +8,15 @@
 \description{
 Parameter-free, unsupervised outlier detection for tabular data. Provides native R implementations of two detectors from the Python library 'PyOD', without depending on Python: Unsupervised Outlier Detection Using Empirical Cumulative Distribution Functions ('ECOD'), described in Li et al. (2022) \doi{10.1109/TKDE.2022.3159580}, and Copula-Based Outlier Detection ('COPOD'), described in Li et al. (2020) \doi{10.1109/ICDM50108.2020.00135}. Both methods estimate tail probabilities from empirical distributions and require no tuning parameters.
 }
+\seealso{
+Useful links:
+\itemize{
+  \item \url{https://bonijoao.github.io/oddity/}
+  \item \url{https://github.com/bonijoao/oddity}
+  \item Report bugs at \url{https://github.com/bonijoao/oddity/issues}
+}
+
+}
 \author{
 \strong{Maintainer}: João Paulo Assis Bonifácio \email{jpab.27@hotmail.com} (\href{https://orcid.org/0009-0009-2335-8391}{ORCID}) [copyright holder]
 
