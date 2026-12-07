@@ -39,3 +39,7 @@ reference:
     desc: Fit an outlier detector.
     contents:
       - ecod
+  - title: Prediction
+    desc: Score new data and label outliers.
+    contents:
+      - predict.oddity_fit
