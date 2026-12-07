@@ -65,6 +65,9 @@ elements
 
 - `terms`: the terms of the formula (`NULL` without a formula).
 
+- `data_vars`: the variables of the formula taken from `data`, which new
+  data must have (`NULL` without a formula).
+
 - `state`: what the method keeps from the training data (the sorted
   columns, their skewness and the training matrix).
 
