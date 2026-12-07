@@ -312,3 +312,43 @@ test_that("formula term errors are informative", {
   expect_snapshot(ecod(~ a * b, df), error = TRUE)
   expect_snapshot(ecod(~ a + offset(b), df), error = TRUE)
 })
+
+test_that("ecod.formula() handles non-syntactic column names", {
+  df <- make_df()
+  d2 <- data.frame(`my var` = df$a, b = df$b, check.names = FALSE)
+  expected <- ecod(d2)$train_scores
+
+  fit <- ecod(~ ., d2)
+  expect_identical(fit$feature_names, c("my var", "b"))
+  expect_identical(fit$train_scores, expected)
+
+  fit <- ecod(~ `my var` + b, d2)
+  expect_identical(fit$feature_names, c("my var", "b"))
+  expect_identical(fit$train_scores, expected)
+
+  fit <- ecod(~ log(`my var`) + b, d2)
+  expect_identical(fit$feature_names, c("log(`my var`)", "b"))
+  expect_identical(
+    fit$train_scores,
+    ecod(data.frame(l = log(d2$`my var`), b = d2$b))$train_scores
+  )
+
+  fit <- ecod(~ . - b, d2)
+  expect_identical(fit$feature_names, "my var")
+})
+
+test_that("stored terms with non-syntactic names select the same columns", {
+  df <- make_df()
+  d2 <- data.frame(`my var` = df$a, b = df$b, c = df$c, check.names = FALSE)
+  fit <- ecod(~ . - c + log(`my var`), d2)
+  expect_identical(fit$feature_names, c("my var", "b", "log(`my var`)"))
+  new <- data.frame(extra = 1:2, b = c(5, 6), c = 0, `my var` = c(2, 3), check.names = FALSE)
+  mf <- oddity_model_frame(fit$terms, new, call = NULL)
+  expect_identical(names(mf$x), fit$feature_names)
+  expect_identical(mf$x[["my var"]], new$`my var`)
+  expect_identical(mf$x[["log(`my var`)"]], log(new$`my var`))
+})
+
+test_that("a formula without terms has no columns", {
+  expect_error(ecod(~ 1, make_df()), class = "oddity_error_no_columns")
+})

@@ -182,7 +182,17 @@ oddity_model_frame <- function(formula, data, call) {
     }
   )
   terms <- attr(mf, "terms")
-  x <- mf[labels]
+  # Select by position, not by label: term labels keep backticks around
+  # non-syntactic names, model frame names don't. Rows of "factors" are the
+  # variables, in the order of the model frame columns; each (first-order)
+  # term uses exactly one of them.
+  factors <- attr(tt, "factors")
+  keep <- if (length(labels) == 0L) {
+    integer()
+  } else {
+    apply(factors, 2L, function(term) which(term != 0L))
+  }
+  x <- mf[keep]
   attr(x, "terms") <- NULL
   list(x = x, terms = terms)
 }
