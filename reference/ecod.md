@@ -94,6 +94,11 @@ scores; training rows with a score strictly above it are the expected
 outliers. Scores, threshold and labels reproduce those of the Python
 library 'PyOD'.
 
+ECOD and
+[`copod()`](https://bonijoao.github.io/oddity/reference/copod.md) share
+all of this except the per-column combination: in 'PyOD' the two differ
+only in that line, so they usually rank rows alike.
+
 Constant columns raise a warning of class
 `oddity_warning_constant_column` and contribute 0 to every training
 score.

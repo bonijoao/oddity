@@ -20,7 +20,8 @@ predict(
 - object:
 
   A fitted detector, such as the output of
-  [`ecod()`](https://bonijoao.github.io/oddity/reference/ecod.md).
+  [`ecod()`](https://bonijoao.github.io/oddity/reference/ecod.md) or
+  [`copod()`](https://bonijoao.github.io/oddity/reference/copod.md).
 
 - new_data:
 
