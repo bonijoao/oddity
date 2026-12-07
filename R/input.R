@@ -23,15 +23,6 @@ format_names <- function(x, max = 5L) {
 
 plural <- function(n, one, many) if (n == 1L) one else many
 
-# Message bullets for an input of the wrong kind; reused by the detectors'
-# default methods.
-bad_input_bullets <- function(x) {
-  c(
-    x = supplied(x),
-    i = "Supply a numeric matrix, a data frame, or a tibble."
-  )
-}
-
 #' Prepare the predictor matrix
 #'
 #' Validates a matrix or data frame of predictors and returns a double matrix
@@ -55,7 +46,8 @@ oddity_prepare_x <- function(x, arg = "x", train = TRUE,
     oddity_abort(
       sprintf("`%s` must be a numeric matrix or a data frame.", arg),
       "bad_input",
-      bad_input_bullets(x),
+      x = supplied(x),
+      i = "Supply a numeric matrix, a data frame, or a tibble.",
       call = call
     )
   }

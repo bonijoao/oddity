@@ -21,6 +21,7 @@ URL: https://bonijoao.github.io/oddity/, https://github.com/bonijoao/oddity
 BugReports: https://github.com/bonijoao/oddity/issues
 Imports:
     rlang,
+    stats,
     utils
 Depends: R (>= 4.1)
 Encoding: UTF-8

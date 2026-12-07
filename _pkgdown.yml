@@ -35,3 +35,7 @@ reference:
     desc: The oddity package.
     contents:
       - oddity-package
+  - title: Detectors
+    desc: Fit an outlier detector.
+    contents:
+      - ecod

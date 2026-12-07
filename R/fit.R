@@ -1,0 +1,192 @@
+# The `oddity_fit` object and the machinery shared by every detector.
+#
+# Error classes (every error also inherits from `oddity_error`):
+#   oddity_error_bad_method        internal: unknown detector
+#   oddity_error_formula_response  formula with a left-hand side
+#   oddity_error_bad_formula       formula that can't be evaluated in `data`
+#   oddity_error_unused_arguments  non-empty `...`
+
+#' Build an `oddity_fit` object
+#'
+#' @param method Detector name, such as `"ecod"`.
+#' @param state Method-specific state, from `oddity_fit_state()`.
+#' @param train_scores Outlier scores of the training rows.
+#' @param contamination Expected proportion of outliers.
+#' @param feature_names Column names of the training matrix.
+#' @param terms Terms of the formula, or `NULL`.
+#' @param call Call that created the fit.
+#' @return A list of class `c("oddity_<method>", "oddity_fit")`.
+#' @noRd
+new_oddity_fit <- function(method, state, train_scores, contamination,
+                           feature_names, terms = NULL, call) {
+  structure(
+    list(
+      method = method,
+      call = call,
+      feature_names = feature_names,
+      n_train = length(train_scores),
+      terms = terms,
+      state = state,
+      train_scores = train_scores,
+      contamination = contamination,
+      threshold = oddity_threshold(train_scores, contamination)
+    ),
+    class = fit_class(method)
+  )
+}
+
+fit_class <- function(method) c(paste0("oddity_", method), "oddity_fit")
+
+#' Score threshold for a contamination level
+#'
+#' The `1 - contamination` quantile of the training scores, computed with the
+#' arithmetic of numpy's default (`"linear"`) percentile, as 'PyOD' does. It is
+#' Hyndman and Fan's type 7 quantile; the two branches of the interpolation
+#' make it agree with numpy to the last bit.
+#'
+#' @param scores Training scores.
+#' @param contamination Proportion in (0, 0.5].
+#' @return A single number.
+#' @noRd
+oddity_threshold <- function(scores, contamination) {
+  s <- sort(scores)
+  n <- length(s)
+  q <- (100 * (1 - contamination)) / 100
+  v <- (n - 1) * q
+  lo <- floor(v)
+  t <- v - lo
+  a <- s[[lo + 1]]
+  b <- s[[min(lo + 2, n)]]
+  diff <- b - a
+  if (t >= 0.5) b - diff * (1 - t) else a + diff * t
+}
+
+#' Method-specific state and scores
+#'
+#' `oddity_fit_state()` computes what a detector keeps from the training
+#' matrix. `oddity_score()` scores the rows of `X` (columns already aligned
+#' with the training data) under a `reference`:
+#'
+#' * `"train"`: against the training data only (new rows don't influence each
+#'   other);
+#' * `"train+new"`: against the training data plus all rows of `X`, as
+#'   'PyOD' does;
+#' * `"fit"` (internal): the training scores themselves.
+#'
+#' @param method Detector name.
+#' @param X Double matrix, from `oddity_prepare_x()`.
+#' @param fit An `oddity_fit` object.
+#' @param reference One of `"train"`, `"train+new"` or `"fit"`.
+#' @return `oddity_fit_state()`: a list. `oddity_score()`: a numeric vector
+#'   with one score per row of `X`.
+#' @noRd
+oddity_fit_state <- function(method, X) {
+  switch(method,
+    ecod = ecdf_state(X),
+    oddity_abort(
+      sprintf("Unknown detector \"%s\".", method), "bad_method",
+      i = "This is an internal error in oddity."
+    )
+  )
+}
+
+#' @rdname oddity_fit_state
+#' @noRd
+oddity_score <- function(fit, X, reference) {
+  UseMethod("oddity_score")
+}
+
+#' Fit a detector to a matrix or data frame
+#'
+#' Common path of every detector: validate, prepare the matrix, compute the
+#' method state, score the training rows and build the fit.
+#'
+#' @param method Detector name.
+#' @param x Matrix or data frame of predictors.
+#' @param contamination Expected proportion of outliers.
+#' @param terms Terms of the formula, or `NULL`.
+#' @param arg Name of the argument holding `x`, for messages.
+#' @param call Call stored in the fit.
+#' @param error_call Call shown in errors.
+#' @return An `oddity_fit`.
+#' @noRd
+oddity_fit_detector <- function(method, x, contamination, terms = NULL,
+                                arg = "x", call, error_call) {
+  check_proportion(contamination, "contamination", call = error_call)
+  X <- oddity_prepare_x(x, arg = arg, call = error_call)
+  state <- oddity_fit_state(method, X)
+  proto <- structure(list(method = method, state = state), class = fit_class(method))
+  train_scores <- oddity_score(proto, X, "fit")
+  new_oddity_fit(
+    method, state, train_scores, contamination,
+    feature_names = colnames(X), terms = terms, call = call
+  )
+}
+
+#' Model frame of a one-sided formula
+#'
+#' @param formula A formula without a response.
+#' @param data A data frame.
+#' @param call Call shown in errors.
+#' @return The model frame; its `terms` attribute holds the terms. Missing
+#'   values are kept, so that `oddity_prepare_x()` reports them.
+#' @noRd
+oddity_model_frame <- function(formula, data, call) {
+  check_data_frame(data, "data", call = call)
+  tt <- stats::terms(formula, data = data)
+  if (attr(tt, "response") != 0L) {
+    oddity_abort(
+      "`formula` must not have a response (left-hand side).",
+      "formula_response",
+      x = sprintf("It has `%s` on the left of `~`.", deparse1(formula[[2L]])),
+      i = "Outlier detection is unsupervised: use a formula such as `~ a + b` or `~ .`.",
+      call = call
+    )
+  }
+  tryCatch(
+    stats::model.frame(tt, data = data, na.action = stats::na.pass),
+    error = function(e) {
+      oddity_abort(
+        "Can't evaluate `formula` in `data`.",
+        "bad_formula",
+        x = conditionMessage(e),
+        call = call
+      )
+    }
+  )
+}
+
+#' Refuse non-empty dots
+#'
+#' @param ... Dots of the caller.
+#' @param call Call shown in the error.
+#' @noRd
+check_dots_empty <- function(..., call = rlang::caller_env()) {
+  n <- ...length()
+  if (n == 0L) {
+    return(invisible())
+  }
+  nms <- names(rlang::enquos(...))
+  named <- nms[nms != ""]
+  unnamed <- n - length(named)
+  problems <- c(
+    if (length(named) > 0L) sprintf("Unknown: %s.", format_names(named)),
+    if (unnamed > 0L) {
+      sprintf("%d unexpected unnamed %s.", unnamed, plural(unnamed, "argument", "arguments"))
+    }
+  )
+  names(problems) <- rep("x", length(problems))
+  oddity_abort(
+    "`...` must be empty.",
+    "unused_arguments",
+    problems,
+    i = "Did you misspell an argument name?",
+    call = call
+  )
+}
+
+# Matched call of a detector method, shown with the generic's name.
+fit_call <- function(method, call) {
+  call[[1L]] <- as.name(method)
+  call
+}

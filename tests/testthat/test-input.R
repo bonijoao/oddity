@@ -189,3 +189,10 @@ test_that("input error messages are informative", {
   expect_snapshot(oddity_prepare_x(list(a = 1:3)), error = TRUE)
   expect_snapshot(invisible(oddity_prepare_x(data.frame(a = 1:3, k = c(2, 2, 2)))))
 })
+
+test_that("long column lists are truncated in messages", {
+  df <- as.data.frame(matrix(NA_real_, nrow = 3, ncol = 7))
+  err <- expect_error(oddity_prepare_x(df), class = "oddity_error_missing_values")
+  expect_match(conditionMessage(err), "`V5`, and 2 more", fixed = TRUE)
+  expect_no_match(conditionMessage(err), "`V6`", fixed = TRUE)
+})
