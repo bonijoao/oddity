@@ -20,8 +20,10 @@ License: MIT + file LICENSE
 URL: https://bonijoao.github.io/oddity/, https://github.com/bonijoao/oddity
 BugReports: https://github.com/bonijoao/oddity/issues
 Imports:
+    generics,
     rlang,
     stats,
+    tibble,
     utils
 Depends: R (>= 4.1)
 Encoding: UTF-8

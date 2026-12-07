@@ -44,3 +44,10 @@ reference:
     desc: Score new data and label outliers.
     contents:
       - predict.oddity_fit
+  - title: Tidy methods
+    desc: Augment data with scores, summarise a fit and print it.
+    contents:
+      - augment.oddity_fit
+      - tidy.oddity_ecod
+      - print.oddity_fit
+      - reexports
