@@ -43,7 +43,8 @@
 #' by name, in any order, and extra columns are ignored; an unnamed matrix is
 #' used by position and must have as many columns as the training data.
 #'
-#' @param object A fitted detector, such as the output of [ecod()].
+#' @param object A fitted detector, such as the output of [ecod()] or
+#'   [copod()].
 #' @param new_data A numeric matrix, data frame or tibble with the columns
 #'   used in the fit, or `NULL` for the training scores.
 #' @param type `"score"` for outlier scores or `"class"` for labels.

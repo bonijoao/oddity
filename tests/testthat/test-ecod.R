@@ -151,19 +151,8 @@ test_that("oddity_score() reference = 'train+new' recomputes on the union", {
 
 # input types -----------------------------------------------------------------
 
-test_that("matrix, data frame, tibble and formula give the same scores", {
-  df <- make_df()
-  tbl <- structure(df, class = c("tbl_df", "tbl", "data.frame"))
-  expected <- ecod(df)$train_scores
-  expect_identical(ecod(as.matrix(df))$train_scores, expected)
-  expect_identical(ecod(tbl)$train_scores, expected)
-  expect_identical(ecod(~ a + b + c, df)$train_scores, expected)
-  expect_identical(ecod(~ ., df)$train_scores, expected)
-  expect_identical(ecod(~ ., tbl)$train_scores, expected)
-
-  df$extra <- c(5, 1, 2, 3, 4, 6, 8, 7)
-  expect_identical(ecod(~ a + b + c, df)$train_scores, expected)
-  expect_identical(ecod(~ a + b, df)$train_scores, ecod(df[c("a", "b")])$train_scores)
+test_that("ecod() accepts the shared battery of valid inputs", {
+  expect_oddity_valid_inputs(ecod)
 })
 
 test_that("ecod.formula() stores the terms and the feature names", {
@@ -187,16 +176,6 @@ test_that("ecod.formula() accepts transformations", {
   expect_identical(fit$train_scores, ref$train_scores)
 })
 
-test_that("ecod() accepts one column, two rows and tied values", {
-  expect_length(ecod(data.frame(a = c(1, 5, 2)))$train_scores, 3L)
-  fit <- ecod(matrix(c(1, 2, 3, 5), ncol = 2))
-  expect_length(fit$train_scores, 2L)
-  expect_true(all(is.finite(fit$train_scores)))
-  tied <- ecod(data.frame(a = c(1, 1, 2, 2, 2, 9), b = c(3L, 3L, 3L, 4L, 1L, 3L)))
-  expect_true(all(is.finite(tied$train_scores)))
-  expect_identical(tied$train_scores[1], tied$train_scores[2])
-})
-
 test_that("ecod() stores the call", {
   m <- as.matrix(make_df())
   fit <- ecod(m, contamination = 0.2)
@@ -205,63 +184,8 @@ test_that("ecod() stores the call", {
 
 # wrong inputs ----------------------------------------------------------------
 
-test_that("ecod() refuses non-numeric, missing and infinite inputs", {
-  df <- make_df()
-  expect_error(ecod(cbind(df, f = factor(1:8))), class = "oddity_error_non_numeric")
-  expect_error(ecod(cbind(df, s = letters[1:8])), class = "oddity_error_non_numeric")
-  expect_error(ecod(cbind(df, l = rep(c(TRUE, FALSE), 4))), class = "oddity_error_non_numeric")
-  df_na <- df
-  df_na$a[2] <- NA
-  expect_error(ecod(df_na), class = "oddity_error_missing_values")
-  df_na$a[2] <- NaN
-  expect_error(ecod(df_na), class = "oddity_error_missing_values")
-  df_inf <- df
-  df_inf$c[3] <- Inf
-  expect_error(ecod(df_inf), class = "oddity_error_infinite_values")
-  expect_error(ecod(as.matrix(df_inf)), class = "oddity_error_infinite_values")
-})
-
-test_that("ecod() refuses one row and zero columns", {
-  expect_error(ecod(make_df()[1, ]), class = "oddity_error_too_few_rows")
-  expect_error(ecod(matrix(1:3, nrow = 1)), class = "oddity_error_too_few_rows")
-  expect_error(ecod(data.frame(row.names = 1:3)), class = "oddity_error_no_columns")
-})
-
-test_that("ecod() refuses bad contamination", {
-  df <- make_df()
-  expect_error(ecod(df, contamination = 0), class = "oddity_error_out_of_range")
-  expect_error(ecod(df, contamination = 0.6), class = "oddity_error_out_of_range")
-  expect_error(ecod(df, contamination = "a"), class = "oddity_error_bad_type")
-  expect_error(ecod(df, contamination = c(0.1, 0.2)), class = "oddity_error_bad_length")
-  expect_error(ecod(df, contamination = NA), class = "oddity_error_bad_type")
-  expect_error(ecod(df, contamination = NA_real_), class = "oddity_error_missing_value")
-  expect_error(ecod(~ ., df, contamination = 0.6), class = "oddity_error_out_of_range")
-  expect_no_error(ecod(df, contamination = 0.5))
-})
-
-test_that("ecod() refuses inputs that are not tables", {
-  expect_error(ecod(list(a = 1:3, b = 4:6)), class = "oddity_error_bad_input")
-  expect_error(ecod(1:10), class = "oddity_error_bad_input")
-  expect_error(ecod("a"), class = "oddity_error_bad_input")
-  expect_error(ecod(NULL), class = "oddity_error_bad_input")
-})
-
-test_that("ecod.formula() refuses a response and a bad data argument", {
-  df <- make_df()
-  expect_error(ecod(a ~ b + c, df), class = "oddity_error_formula_response")
-  expect_error(ecod(a ~ ., df), class = "oddity_error_formula_response")
-  expect_error(ecod(~ a + b), class = "oddity_error_not_data_frame")
-  expect_error(ecod(~ a + b, as.matrix(df)), class = "oddity_error_not_data_frame")
-  expect_error(ecod(~ a + zzz, df), class = "oddity_error_bad_formula")
-  expect_error(ecod(~ a + f, cbind(df, f = factor(1:8))), class = "oddity_error_non_numeric")
-  df$a[1] <- NA
-  expect_error(ecod(~ a + b, df), class = "oddity_error_missing_values")
-})
-
-test_that("ecod() refuses unused arguments", {
-  df <- make_df()
-  expect_error(ecod(df, contaminaton = 0.2), class = "oddity_error_unused_arguments")
-  expect_error(ecod(~ ., df, 0.2, 3), class = "oddity_error_unused_arguments")
+test_that("ecod() refuses the shared battery of wrong inputs", {
+  expect_oddity_input_errors(ecod)
 })
 
 test_that("ecod() error messages are informative", {
@@ -280,28 +204,6 @@ test_that("ecod() error messages are informative", {
 })
 
 # formula terms -----------------------------------------------------------------
-
-test_that("ecod.formula() drops variables removed with `-`", {
-  df <- make_df()
-  fit <- ecod(~ . - a, df)
-  expect_identical(fit$feature_names, c("b", "c"))
-  expect_identical(fit$train_scores, ecod(df[c("b", "c")])$train_scores)
-  expect_identical(ecod(~ a + b + c - b, df)$feature_names, c("a", "c"))
-})
-
-test_that("ecod.formula() refuses interactions and offsets", {
-  df <- make_df()
-  expect_error(ecod(~ a * b, df), class = "oddity_error_bad_formula")
-  expect_error(ecod(~ a + a:b, df), class = "oddity_error_bad_formula")
-  expect_error(ecod(~ .^2, df), class = "oddity_error_bad_formula")
-  expect_error(ecod(~ a + offset(b), df), class = "oddity_error_bad_formula")
-  expect_error(ecod(~ ., df, contamination = 0.1, 1), class = "oddity_error_unused_arguments")
-})
-
-test_that("ecod.formula() refuses duplicated feature names", {
-  df <- data.frame(a = 1:4, a = c(2, 1, 4, 3), check.names = FALSE)
-  expect_error(ecod(df), class = "oddity_error_duplicate_columns")
-})
 
 test_that("the stored terms select the same columns from new data", {
   df <- make_df()
@@ -353,8 +255,4 @@ test_that("stored terms with non-syntactic names select the same columns", {
   expect_identical(names(mf$x), fit$feature_names)
   expect_identical(mf$x[["my var"]], new$`my var`)
   expect_identical(mf$x[["log(`my var`)"]], log(new$`my var`))
-})
-
-test_that("a formula without terms has no columns", {
-  expect_error(ecod(~ 1, make_df()), class = "oddity_error_no_columns")
 })

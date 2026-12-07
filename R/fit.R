@@ -86,7 +86,8 @@ oddity_threshold <- function(scores, contamination) {
 #' @noRd
 oddity_fit_state <- function(method, X) {
   switch(method,
-    ecod = ecdf_state(X),
+    ecod = ,
+    copod = ecdf_state(X),
     oddity_abort(
       sprintf("Unknown detector \"%s\".", method), "bad_method",
       i = "This is an internal error in oddity."
@@ -126,6 +127,60 @@ oddity_fit_detector <- function(method, x, contamination, terms = NULL,
     method, state, train_scores, contamination,
     feature_names = colnames(X), terms = terms, data_vars = data_vars,
     call = call
+  )
+}
+
+#' Shared bodies of the detector methods
+#'
+#' Every detector generic (`ecod()`, `copod()`, ...) has the same methods and
+#' arguments; its methods are one-line calls to these functions, which check
+#' the dots, build the stored call and report errors from the method's frame
+#' (shown with the generic's name).
+#'
+#' @param method Detector name.
+#' @param x Matrix or data frame, or any other object for
+#'   `oddity_detector_default()`.
+#' @param formula,data Formula without a response and data frame.
+#' @param contamination Expected proportion of outliers.
+#' @param ... Dots of the method; must be empty.
+#' @param call Matched call of the method, from `match.call()`.
+#' @param error_call Frame of the method, shown in errors.
+#' @return An `oddity_fit` (`oddity_detector_default()` always errors).
+#' @noRd
+oddity_detector_xy <- function(method, x, contamination, ..., call,
+                               error_call = rlang::caller_env()) {
+  check_dots_empty(..., call = error_call)
+  oddity_fit_detector(
+    method, x, contamination,
+    call = fit_call(method, call), error_call = error_call
+  )
+}
+
+#' @rdname oddity_detector_xy
+#' @noRd
+oddity_detector_formula <- function(method, formula, data, contamination, ...,
+                                    call, error_call = rlang::caller_env()) {
+  check_dots_empty(..., call = error_call)
+  if (missing(data)) {
+    data <- NULL
+  }
+  mf <- oddity_model_frame(formula, data, call = error_call)
+  oddity_fit_detector(
+    method, mf$x, contamination,
+    terms = mf$terms, data_vars = mf$data_vars, arg = "data",
+    call = fit_call(method, call), error_call = error_call
+  )
+}
+
+#' @rdname oddity_detector_xy
+#' @noRd
+oddity_detector_default <- function(x, error_call = rlang::caller_env()) {
+  oddity_abort(
+    "`x` must be a numeric matrix, a data frame, or a formula.",
+    "bad_input",
+    x = supplied(x),
+    i = "Supply a numeric matrix, a data frame, a tibble, or a formula with `data`.",
+    call = error_call
   )
 }
 

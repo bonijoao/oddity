@@ -51,3 +51,31 @@ test_that("a near-constant column gets skewness 0 silently", {
   expect_identical(unname(fit$state$skewness[["near"]]), 0)
   expect_true(all(is.finite(fit$train_scores)))
 })
+
+# COPOD -----------------------------------------------------------------------
+
+test_that("copod train scores, threshold and labels match PyOD", {
+  for (d in datasets) {
+    fit <- copod(ref$data[[d]])
+    expect_equal(unname(fit$train_scores), ref$copod[[d]]$scores, tolerance = 1e-10)
+    expect_equal(fit$threshold, ref$copod[[d]]$threshold, tolerance = 1e-10)
+    expect_identical(as.integer(fit$train_scores > fit$threshold), ref$copod[[d]]$labels)
+  }
+})
+
+test_that("copod reference = 'train+new' matches PyOD's decision_function", {
+  fit <- copod(ref$data$gauss)
+  scores <- predict(fit, ref$data$new, reference = "train+new")
+  expect_equal(scores, ref$copod$gauss_new$decision_function, tolerance = 1e-10)
+})
+
+test_that("a constant column warns and contributes 0 to copod, as in PyOD", {
+  X <- ref$data$gauss
+  with_constant <- cbind(X[, 1, drop = FALSE], k = 3, X[, -1])
+  expect_warning(
+    fit <- copod(with_constant),
+    class = "oddity_warning_constant_column"
+  )
+  expect_equal(unname(fit$train_scores), ref$copod$gauss$scores, tolerance = 1e-10)
+  expect_equal(fit$threshold, ref$copod$gauss$threshold, tolerance = 1e-10)
+})

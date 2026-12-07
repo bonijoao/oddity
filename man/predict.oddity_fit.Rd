@@ -13,7 +13,8 @@
 )
 }
 \arguments{
-\item{object}{A fitted detector, such as the output of \code{\link[=ecod]{ecod()}}.}
+\item{object}{A fitted detector, such as the output of \code{\link[=ecod]{ecod()}} or
+\code{\link[=copod]{copod()}}.}
 
 \item{new_data}{A numeric matrix, data frame or tibble with the columns
 used in the fit, or \code{NULL} for the training scores.}

@@ -39,6 +39,7 @@ reference:
     desc: Fit an outlier detector.
     contents:
       - ecod
+      - copod
   - title: Prediction
     desc: Score new data and label outliers.
     contents:

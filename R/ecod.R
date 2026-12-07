@@ -19,6 +19,9 @@
 #' training rows with a score strictly above it are the expected outliers.
 #' Scores, threshold and labels reproduce those of the Python library 'PyOD'.
 #'
+#' ECOD and [copod()] share all of this except the per-column combination: in
+#' 'PyOD' the two differ only in that line, so they usually rank rows alike.
+#'
 #' Constant columns raise a warning of class `oddity_warning_constant_column`
 #' and contribute 0 to every training score.
 #'
@@ -72,47 +75,25 @@ ecod <- function(x, ...) {
 #' @rdname ecod
 #' @export
 ecod.default <- function(x, ...) {
-  oddity_abort(
-    "`x` must be a numeric matrix, a data frame, or a formula.",
-    "bad_input",
-    x = supplied(x),
-    i = "Supply a numeric matrix, a data frame, a tibble, or a formula with `data`."
-  )
+  oddity_detector_default(x)
 }
 
 #' @rdname ecod
 #' @export
 ecod.data.frame <- function(x, contamination = 0.1, ...) {
-  check_dots_empty(..., call = rlang::current_env())
-  oddity_fit_detector(
-    "ecod", x, contamination,
-    call = fit_call("ecod", match.call()), error_call = rlang::current_env()
-  )
+  oddity_detector_xy("ecod", x, contamination, ..., call = match.call())
 }
 
 #' @rdname ecod
 #' @export
 ecod.matrix <- function(x, contamination = 0.1, ...) {
-  check_dots_empty(..., call = rlang::current_env())
-  oddity_fit_detector(
-    "ecod", x, contamination,
-    call = fit_call("ecod", match.call()), error_call = rlang::current_env()
-  )
+  oddity_detector_xy("ecod", x, contamination, ..., call = match.call())
 }
 
 #' @rdname ecod
 #' @export
 ecod.formula <- function(formula, data, contamination = 0.1, ...) {
-  check_dots_empty(..., call = rlang::current_env())
-  if (missing(data)) {
-    data <- NULL
-  }
-  mf <- oddity_model_frame(formula, data, call = rlang::current_env())
-  oddity_fit_detector(
-    "ecod", mf$x, contamination,
-    terms = mf$terms, data_vars = mf$data_vars, arg = "data",
-    call = fit_call("ecod", match.call()), error_call = rlang::current_env()
-  )
+  oddity_detector_formula("ecod", formula, data, contamination, ..., call = match.call())
 }
 
 # Method of an internal generic: registered in NAMESPACE so dispatch works

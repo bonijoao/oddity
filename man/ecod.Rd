@@ -72,6 +72,9 @@ The threshold is the \code{1 - contamination} quantile of the training scores;
 training rows with a score strictly above it are the expected outliers.
 Scores, threshold and labels reproduce those of the Python library 'PyOD'.
 
+ECOD and \code{\link[=copod]{copod()}} share all of this except the per-column combination: in
+'PyOD' the two differ only in that line, so they usually rank rows alike.
+
 Constant columns raise a warning of class \code{oddity_warning_constant_column}
 and contribute 0 to every training score.
 }
