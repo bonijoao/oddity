@@ -40,6 +40,8 @@
 #'   * `feature_names`: the names of the columns used.
 #'   * `n_train`: the number of training rows.
 #'   * `terms`: the terms of the formula (`NULL` without a formula).
+#'   * `data_vars`: the variables of the formula taken from `data`, which
+#'     new data must have (`NULL` without a formula).
 #'   * `state`: what the method keeps from the training data (the sorted
 #'     columns, their skewness and the training matrix).
 #'   * `train_scores`: the outlier score of each training row.
@@ -108,7 +110,7 @@ ecod.formula <- function(formula, data, contamination = 0.1, ...) {
   mf <- oddity_model_frame(formula, data, call = rlang::current_env())
   oddity_fit_detector(
     "ecod", mf$x, contamination,
-    terms = mf$terms, arg = "data",
+    terms = mf$terms, data_vars = mf$data_vars, arg = "data",
     call = fit_call("ecod", match.call()), error_call = rlang::current_env()
   )
 }

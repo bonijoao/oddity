@@ -18,6 +18,17 @@
       x It has 2 columns and no column names.
       i Name the columns to select them by name: the fit uses `x1`, `x2`, `x3`.
 
+# a formula fit given an unnamed matrix asks for column names
+
+    Code
+      predict(fit, m)
+    Condition
+      Error in `predict()`:
+      ! `new_data` must have the columns used in the fit.
+      x Missing columns: `a`, `b`.
+      i Columns are matched by name; their order doesn't matter.
+      i Formula fits match columns by name; name the matrix columns.
+
 # formula fits report missing variables
 
     Code

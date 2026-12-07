@@ -14,11 +14,14 @@
 #' @param contamination Expected proportion of outliers.
 #' @param feature_names Column names of the training matrix.
 #' @param terms Terms of the formula, or `NULL`.
+#' @param data_vars Variables of the formula that are columns of the training
+#'   data, or `NULL` without a formula.
 #' @param call Call that created the fit.
 #' @return A list of class `c("oddity_<method>", "oddity_fit")`.
 #' @noRd
 new_oddity_fit <- function(method, state, train_scores, contamination,
-                           feature_names, terms = NULL, call) {
+                           feature_names, terms = NULL, data_vars = NULL,
+                           call) {
   structure(
     list(
       method = method,
@@ -26,6 +29,7 @@ new_oddity_fit <- function(method, state, train_scores, contamination,
       feature_names = feature_names,
       n_train = length(train_scores),
       terms = terms,
+      data_vars = data_vars,
       state = state,
       train_scores = train_scores,
       contamination = contamination,
@@ -105,13 +109,14 @@ oddity_score <- function(fit, X, reference) {
 #' @param x Matrix or data frame of predictors.
 #' @param contamination Expected proportion of outliers.
 #' @param terms Terms of the formula, or `NULL`.
+#' @param data_vars Formula variables taken from the data, or `NULL`.
 #' @param arg Name of the argument holding `x`, for messages.
 #' @param call Call stored in the fit.
 #' @param error_call Call shown in errors.
 #' @return An `oddity_fit`.
 #' @noRd
 oddity_fit_detector <- function(method, x, contamination, terms = NULL,
-                                arg = "x", call, error_call) {
+                                data_vars = NULL, arg = "x", call, error_call) {
   check_proportion(contamination, "contamination", call = error_call)
   X <- oddity_prepare_x(x, arg = arg, call = error_call)
   state <- oddity_fit_state(method, X)
@@ -119,7 +124,8 @@ oddity_fit_detector <- function(method, x, contamination, terms = NULL,
   train_scores <- oddity_score(proto, X, "fit")
   new_oddity_fit(
     method, state, train_scores, contamination,
-    feature_names = colnames(X), terms = terms, call = call
+    feature_names = colnames(X), terms = terms, data_vars = data_vars,
+    call = call
   )
 }
 
@@ -131,7 +137,9 @@ oddity_fit_detector <- function(method, x, contamination, terms = NULL,
 #' @return A list with `x`, a data frame with one column per term of the
 #'   formula (variables removed with `-` are not included), and `terms`, the
 #'   terms of the model frame. Passing those `terms` back as `formula` selects
-#'   the same columns from new data. Missing values are kept, so that
+#'   the same columns from new data; and `data_vars`, the variables of the
+#'   kept terms that are columns of `data` (the others, such as constants of
+#'   the formula environment, are not). Missing values are kept, so that
 #'   `oddity_prepare_x()` reports them.
 #' @noRd
 oddity_model_frame <- function(formula, data, call) {
@@ -194,7 +202,24 @@ oddity_model_frame <- function(formula, data, call) {
   }
   x <- mf[keep]
   attr(x, "terms") <- NULL
-  list(x = x, terms = terms)
+  data_vars <- intersect(all.vars(reduced_terms(terms)), names(data))
+  list(x = x, terms = terms, data_vars = data_vars)
+}
+
+#' Terms of a formula without the removed variables
+#'
+#' Stored terms keep the variables removed with `-` (as `a` in `~ . - a`) in
+#' their `"variables"` attribute, and `model.frame()` evaluates all of them.
+#' This rebuilds the terms from the term labels only.
+#'
+#' @param terms A terms object.
+#' @return A terms object with the same terms, in the same order, and the same
+#'   environment.
+#' @noRd
+reduced_terms <- function(terms) {
+  labels <- attr(terms, "term.labels")
+  rhs <- if (length(labels) == 0L) "1" else paste(labels, collapse = " + ")
+  stats::terms(stats::as.formula(str2lang(paste("~", rhs)), env = environment(terms)))
 }
 
 #' Refuse non-empty dots

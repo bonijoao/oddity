@@ -324,6 +324,52 @@ test_that("formula fits can use objects from the formula environment", {
   expect_identical(predict(fit, new), predict(direct, data.frame(a = 2, bk = 1)))
 })
 
+test_that("a column of new_data does not shadow a formula constant", {
+  df <- make_df()
+  k <- 10
+  fit <- ecod(~ a + I(b - k), df)
+  expect_identical(
+    predict(fit, data.frame(a = 2, b = 11, k = 1000)),
+    predict(fit, data.frame(a = 2, b = 11))
+  )
+})
+
+test_that("formula variables from the data never come from elsewhere", {
+  # (a) a global vector named like a missing column, with the right length
+  df <- make_df()
+  fit <- ecod(~ ., df)
+  withr_c <- function() {
+    assign("c", rnorm(8) * 100, envir = globalenv())
+    on.exit(rm("c", envir = globalenv()))
+    predict(fit, df[c("a", "b")])
+  }
+  expect_error(withr_c(), class = "oddity_error_missing_columns")
+  # ... also when it is in the formula environment itself
+  c <- rnorm(8) * 100
+  fit_local <- ecod(~ ., df)
+  expect_error(predict(fit_local, df[c("a", "b")]), class = "oddity_error_missing_columns")
+  rm(c)
+
+  # (b) one row, with a column named like a base object
+  d_pi <- data.frame(a = df$a, pi = df$c)
+  fit_pi <- ecod(~ ., d_pi)
+  expect_identical(fit_pi$data_vars, c("a", "pi"))
+  expect_error(predict(fit_pi, data.frame(a = 1)), class = "oddity_error_missing_columns")
+  fit_pi2 <- ecod(~ a + pi, d_pi)
+  expect_error(predict(fit_pi2, data.frame(a = 1)), class = "oddity_error_missing_columns")
+  expect_length(predict(fit_pi2, data.frame(pi = 0, a = 1)), 1L)
+})
+
+test_that("a formula fit given an unnamed matrix asks for column names", {
+  df <- make_df()
+  fit <- ecod(~ a + b, df)
+  m <- unname(as.matrix(df[c("a", "b")]))
+  expect_error(predict(fit, m), class = "oddity_error_missing_columns")
+  expect_snapshot(predict(fit, m), error = TRUE)
+  colnames(m) <- c("a", "b")
+  expect_identical(predict(fit, m), predict(fit, df))
+})
+
 test_that("formula fits report missing variables", {
   df <- make_df()
   fit <- ecod(~ a + log(b), df)

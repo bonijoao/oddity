@@ -59,7 +59,7 @@ test_that("ecod() returns an oddity_fit with the documented fields", {
   expect_s3_class(fit, c("oddity_ecod", "oddity_fit"), exact = TRUE)
   expect_named(
     fit,
-    c("method", "call", "feature_names", "n_train", "terms", "state",
+    c("method", "call", "feature_names", "n_train", "terms", "data_vars", "state",
       "train_scores", "contamination", "threshold")
   )
   expect_identical(fit$method, "ecod")
@@ -67,6 +67,7 @@ test_that("ecod() returns an oddity_fit with the documented fields", {
   expect_identical(fit$feature_names, c("a", "b", "c"))
   expect_identical(fit$n_train, 8L)
   expect_null(fit$terms)
+  expect_null(fit$data_vars)
   expect_identical(fit$contamination, 0.2)
   expect_identical(fit$threshold, oddity_threshold(fit$train_scores, 0.2))
   expect_length(fit$train_scores, 8L)
@@ -171,6 +172,11 @@ test_that("ecod.formula() stores the terms and the feature names", {
   expect_s3_class(fit$terms, "terms")
   expect_identical(fit$feature_names, c("a", "b"))
   expect_identical(ecod(~ ., df)$feature_names, c("a", "b", "c"))
+  expect_identical(fit$data_vars, c("a", "b"))
+  expect_identical(ecod(~ ., df)$data_vars, c("a", "b", "c"))
+  expect_identical(ecod(~ . - a + log(b), df)$data_vars, c("b", "c"))
+  k <- 2
+  expect_identical(ecod(~ a + I(b - k), df)$data_vars, c("a", "b"))
 })
 
 test_that("ecod.formula() accepts transformations", {

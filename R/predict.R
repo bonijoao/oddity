@@ -119,6 +119,7 @@ check_choice_arg <- function(x, choices, arg, call = rlang::caller_env()) {
 #' @noRd
 oddity_align_new <- function(fit, new_data, call = rlang::caller_env()) {
   arg <- "new_data"
+  unnamed_matrix <- is.matrix(new_data) && is.null(colnames(new_data))
   if (is.matrix(new_data) && !is.null(fit$terms)) {
     new_data <- as.data.frame(new_data)
   }
@@ -133,7 +134,7 @@ oddity_align_new <- function(fit, new_data, call = rlang::caller_env()) {
   }
 
   if (!is.null(fit$terms)) {
-    return(align_terms(fit, new_data, call))
+    return(align_terms(fit, new_data, unnamed_matrix, call))
   }
 
   p <- length(fit$feature_names)
@@ -188,36 +189,28 @@ oddity_align_new <- function(fit, new_data, call = rlang::caller_env()) {
 }
 
 # Rebuild the columns of a formula fit from its terms.
-align_terms <- function(fit, new_data, call) {
-  # Keep only the terms of the fit: variables removed with `-` (as `a` in
-  # `~ . - a`) are still in the stored terms, but `new_data` needn't have them.
-  env <- environment(fit$terms)
-  labels <- attr(fit$terms, "term.labels")
-  formula <- stats::as.formula(
-    str2lang(paste("~", paste(labels, collapse = " + "))),
-    env = env
+align_terms <- function(fit, new_data, unnamed_matrix, call) {
+  # Every variable that came from the training data must come from
+  # `new_data`, never from the formula environment or the search path (a
+  # global `c` or base `pi` would otherwise be used silently). Only the other
+  # variables, such as a constant `k` in `~ a + I(b - k)`, are looked up in
+  # the formula environment, by `model.frame()`.
+  hint <- if (unnamed_matrix) {
+    c(i = "Formula fits match columns by name; name the matrix columns.")
+  }
+  abort_missing_columns(setdiff(fit$data_vars, names(new_data)), call, hint)
+  # Keep only those columns, so that a column of `new_data` can't shadow a
+  # constant of the formula environment. Removed variables (as `a` in
+  # `~ . - a`) are not needed either: use the reduced terms.
+  mf <- oddity_model_frame(
+    reduced_terms(fit$terms), new_data[fit$data_vars], call = call
   )
-  terms <- stats::terms(formula)
-  vars <- all.vars(terms)
-  # A variable absent from `new_data` may still be a constant of the formula
-  # environment (as `k` in `~ I(a - k)`); functions don't count.
-  available <- vapply(
-    vars, function(v) {
-      v %in% names(new_data) || {
-        obj <- get0(v, envir = env)
-        !is.null(obj) && !is.function(obj)
-      }
-    },
-    logical(1)
-  )
-  abort_missing_columns(vars[!available], call)
-  mf <- oddity_model_frame(terms, new_data, call = call)
   X <- oddity_prepare_x(mf$x, arg = "new_data", train = FALSE, call = call)
   colnames(X) <- fit$feature_names
   X
 }
 
-abort_missing_columns <- function(missing, call) {
+abort_missing_columns <- function(missing, call, hint = NULL) {
   if (length(missing) == 0L) {
     return(invisible())
   }
@@ -229,6 +222,7 @@ abort_missing_columns <- function(missing, call) {
       plural(length(missing), "column", "columns"), format_names(missing)
     ),
     i = "Columns are matched by name; their order doesn't matter.",
+    hint,
     call = call
   )
 }

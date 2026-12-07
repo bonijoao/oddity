@@ -43,6 +43,8 @@ elements
 \item \code{feature_names}: the names of the columns used.
 \item \code{n_train}: the number of training rows.
 \item \code{terms}: the terms of the formula (\code{NULL} without a formula).
+\item \code{data_vars}: the variables of the formula taken from \code{data}, which
+new data must have (\code{NULL} without a formula).
 \item \code{state}: what the method keeps from the training data (the sorted
 columns, their skewness and the training matrix).
 \item \code{train_scores}: the outlier score of each training row.
