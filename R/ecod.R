@@ -25,7 +25,9 @@
 #' @param x A numeric matrix, a data frame or a tibble. All columns must be
 #'   numeric (double or integer), finite and without missing values.
 #' @param formula A formula without a response, such as `~ a + b`, `~ .` or
-#'   `~ log(a) + b`. Its variables are evaluated in `data`.
+#'   `~ log(a) + b`, evaluated in `data`. Use `-` to drop variables, as in
+#'   `~ . - id`. Each term becomes one column; interactions (`a:b`, `a * b`)
+#'   and offsets are not supported.
 #' @param data A data frame or tibble.
 #' @param contamination Expected proportion of outliers in the training data,
 #'   a number in (0, 0.5]. It only sets the threshold, not the scores.
@@ -105,8 +107,8 @@ ecod.formula <- function(formula, data, contamination = 0.1, ...) {
   }
   mf <- oddity_model_frame(formula, data, call = rlang::current_env())
   oddity_fit_detector(
-    "ecod", mf, contamination,
-    terms = attr(mf, "terms"), arg = "data",
+    "ecod", mf$x, contamination,
+    terms = mf$terms, arg = "data",
     call = fit_call("ecod", match.call()), error_call = rlang::current_env()
   )
 }

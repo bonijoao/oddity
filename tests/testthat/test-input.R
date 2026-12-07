@@ -196,3 +196,37 @@ test_that("long column lists are truncated in messages", {
   expect_match(conditionMessage(err), "`V5`, and 2 more", fixed = TRUE)
   expect_no_match(conditionMessage(err), "`V6`", fixed = TRUE)
 })
+
+test_that("oddity_prepare_x() refuses duplicated column names", {
+  m <- cbind(a = c(1, 2, 3), a = c(4, 5, 7))
+  err <- expect_error(oddity_prepare_x(m), class = "oddity_error_duplicate_columns")
+  expect_s3_class(err, "oddity_error")
+  df <- data.frame(a = 1:3, b = 4:6, a = 7:9, check.names = FALSE)
+  expect_error(oddity_prepare_x(df), class = "oddity_error_duplicate_columns")
+  expect_error(
+    oddity_prepare_x(cbind(data.frame(a = 1:3), data.frame(a = 4:6))),
+    class = "oddity_error_duplicate_columns"
+  )
+})
+
+test_that("filled names never create duplicates silently", {
+  m <- matrix(c(1, 2, 3, 4, 5, 7), ncol = 2, dimnames = list(NULL, c("V2", "")))
+  err <- expect_error(oddity_prepare_x(m), class = "oddity_error_duplicate_columns")
+  expect_match(conditionMessage(err), "`V2`", fixed = TRUE)
+  m <- matrix(c(1, 2, 3, 4, 5, 7), ncol = 2, dimnames = list(NULL, c(NA, "V1")))
+  expect_error(oddity_prepare_x(m), class = "oddity_error_duplicate_columns")
+  expect_error(
+    oddity_prepare_x(matrix(1:6, ncol = 3, dimnames = list(NULL, c("", "V3", "")))),
+    class = "oddity_error_duplicate_columns"
+  )
+  out <- oddity_prepare_x(matrix(1:6, ncol = 3, dimnames = list(NULL, c("", "V2", ""))))
+  expect_identical(colnames(out), c("V1", "V2", "V3"))
+  expect_false(anyDuplicated(colnames(out)) > 0L)
+})
+
+test_that("duplicate-name errors are informative", {
+  expect_snapshot(
+    oddity_prepare_x(data.frame(a = 1:3, b = 4:6, a = 7:9, b = 1:3, check.names = FALSE)),
+    error = TRUE
+  )
+})

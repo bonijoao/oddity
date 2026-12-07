@@ -128,8 +128,11 @@ oddity_fit_detector <- function(method, x, contamination, terms = NULL,
 #' @param formula A formula without a response.
 #' @param data A data frame.
 #' @param call Call shown in errors.
-#' @return The model frame; its `terms` attribute holds the terms. Missing
-#'   values are kept, so that `oddity_prepare_x()` reports them.
+#' @return A list with `x`, a data frame with one column per term of the
+#'   formula (variables removed with `-` are not included), and `terms`, the
+#'   terms of the model frame. Passing those `terms` back as `formula` selects
+#'   the same columns from new data. Missing values are kept, so that
+#'   `oddity_prepare_x()` reports them.
 #' @noRd
 oddity_model_frame <- function(formula, data, call) {
   check_data_frame(data, "data", call = call)
@@ -143,7 +146,31 @@ oddity_model_frame <- function(formula, data, call) {
       call = call
     )
   }
-  tryCatch(
+  labels <- attr(tt, "term.labels")
+  interaction <- attr(tt, "order") > 1L
+  if (any(interaction)) {
+    oddity_abort(
+      "`formula` must not contain interactions.",
+      "bad_formula",
+      x = sprintf(
+        "Interaction %s: %s.",
+        plural(sum(interaction), "term", "terms"), format_names(labels[interaction])
+      ),
+      i = "Use main effects only, such as `~ a + b`; compute products beforehand if needed.",
+      call = call
+    )
+  }
+  offset <- attr(tt, "offset")
+  if (!is.null(offset)) {
+    vars <- vapply(as.list(attr(tt, "variables"))[-1L], deparse1, character(1))
+    oddity_abort(
+      "`formula` must not contain offsets.",
+      "bad_formula",
+      x = sprintf("Offset: %s.", format_names(vars[offset])),
+      call = call
+    )
+  }
+  mf <- tryCatch(
     stats::model.frame(tt, data = data, na.action = stats::na.pass),
     error = function(e) {
       oddity_abort(
@@ -154,6 +181,10 @@ oddity_model_frame <- function(formula, data, call) {
       )
     }
   )
+  terms <- attr(mf, "terms")
+  x <- mf[labels]
+  attr(x, "terms") <- NULL
+  list(x = x, terms = terms)
 }
 
 #' Refuse non-empty dots

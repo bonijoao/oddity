@@ -75,3 +75,22 @@
       Column `k` in `x` is constant.
       i It contributes 0 to every training score.
 
+# formula term errors are informative
+
+    Code
+      ecod(~ a * b, df)
+    Condition
+      Error in `ecod()`:
+      ! `formula` must not contain interactions.
+      x Interaction term: `a:b`.
+      i Use main effects only, such as `~ a + b`; compute products beforehand if needed.
+
+---
+
+    Code
+      ecod(~ a + offset(b), df)
+    Condition
+      Error in `ecod()`:
+      ! `formula` must not contain offsets.
+      x Offset: `offset(b)`.
+

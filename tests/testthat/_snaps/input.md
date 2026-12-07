@@ -64,3 +64,13 @@
       Column `k` in `x` is constant.
       i It contributes 0 to every training score.
 
+# duplicate-name errors are informative
+
+    Code
+      oddity_prepare_x(data.frame(a = 1:3, b = 4:6, a = 7:9, b = 1:3, check.names = FALSE))
+    Condition
+      Error:
+      ! `x` must have unique column names.
+      x Duplicated names: `a`, `b`.
+      i Unnamed columns are called `V1`, `V2`, ... after their position.
+

@@ -7,6 +7,8 @@
 #   oddity_error_too_few_rows     fewer than two rows (training only)
 #   oddity_error_missing_values   NA or NaN
 #   oddity_error_infinite_values  Inf or -Inf
+#   oddity_error_duplicate_columns  repeated column names (after filling
+#                                   empty ones with V<position>)
 #
 # Warning classes (every warning also inherits from `oddity_warning`):
 #   oddity_warning_constant_column  constant column in the training data
@@ -48,6 +50,20 @@ oddity_prepare_x <- function(x, arg = "x", train = TRUE,
       "bad_input",
       x = supplied(x),
       i = "Supply a numeric matrix, a data frame, or a tibble.",
+      call = call
+    )
+  }
+
+  dup <- unique(colnames(X)[duplicated(colnames(X))])
+  if (length(dup) > 0L) {
+    oddity_abort(
+      sprintf("`%s` must have unique column names.", arg),
+      "duplicate_columns",
+      x = sprintf(
+        "Duplicated %s: %s.",
+        plural(length(dup), "name", "names"), format_names(dup)
+      ),
+      i = "Unnamed columns are called `V1`, `V2`, ... after their position.",
       call = call
     )
   }

@@ -28,7 +28,9 @@ numeric (double or integer), finite and without missing values.}
 a number in (0, 0.5]. It only sets the threshold, not the scores.}
 
 \item{formula}{A formula without a response, such as \code{~ a + b}, \code{~ .} or
-\code{~ log(a) + b}. Its variables are evaluated in \code{data}.}
+\code{~ log(a) + b}, evaluated in \code{data}. Use \code{-} to drop variables, as in
+\code{~ . - id}. Each term becomes one column; interactions (\code{a:b}, \code{a * b})
+and offsets are not supported.}
 
 \item{data}{A data frame or tibble.}
 }

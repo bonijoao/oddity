@@ -272,3 +272,43 @@ test_that("ecod() error messages are informative", {
   expect_snapshot(ecod(df, contaminaton = 0.2), error = TRUE)
   expect_snapshot(invisible(ecod(cbind(df, k = 1))))
 })
+
+# formula terms -----------------------------------------------------------------
+
+test_that("ecod.formula() drops variables removed with `-`", {
+  df <- make_df()
+  fit <- ecod(~ . - a, df)
+  expect_identical(fit$feature_names, c("b", "c"))
+  expect_identical(fit$train_scores, ecod(df[c("b", "c")])$train_scores)
+  expect_identical(ecod(~ a + b + c - b, df)$feature_names, c("a", "c"))
+})
+
+test_that("ecod.formula() refuses interactions and offsets", {
+  df <- make_df()
+  expect_error(ecod(~ a * b, df), class = "oddity_error_bad_formula")
+  expect_error(ecod(~ a + a:b, df), class = "oddity_error_bad_formula")
+  expect_error(ecod(~ .^2, df), class = "oddity_error_bad_formula")
+  expect_error(ecod(~ a + offset(b), df), class = "oddity_error_bad_formula")
+  expect_error(ecod(~ ., df, contamination = 0.1, 1), class = "oddity_error_unused_arguments")
+})
+
+test_that("ecod.formula() refuses duplicated feature names", {
+  df <- data.frame(a = 1:4, a = c(2, 1, 4, 3), check.names = FALSE)
+  expect_error(ecod(df), class = "oddity_error_duplicate_columns")
+})
+
+test_that("the stored terms select the same columns from new data", {
+  df <- make_df()
+  fit <- ecod(~ . - a + log(b), df)
+  expect_identical(fit$feature_names, c("b", "c", "log(b)"))
+  new <- data.frame(c = c(1, 2), b = c(5, 6), a = c(0, 0), extra = c(9, 9))
+  mf <- oddity_model_frame(fit$terms, new, call = NULL)
+  expect_identical(names(mf$x), fit$feature_names)
+  expect_identical(mf$x$`log(b)`, log(new$b))
+})
+
+test_that("formula term errors are informative", {
+  df <- make_df()
+  expect_snapshot(ecod(~ a * b, df), error = TRUE)
+  expect_snapshot(ecod(~ a + offset(b), df), error = TRUE)
+})
