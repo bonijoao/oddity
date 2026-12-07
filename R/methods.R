@@ -2,6 +2,7 @@
 #
 # Error classes (every error also inherits from `oddity_error`):
 #   oddity_error_missing_new_data  `augment()` called without `new_data`
+#   oddity_error_reserved_names    `new_data` has `.score` or `.outlier`
 
 #' Augment data with outlier scores and labels
 #'
@@ -38,8 +39,21 @@ augment.oddity_fit <- function(x, new_data, ...) {
       call = rlang::current_env()
     )
   }
+  reserved <- intersect(c(".score", ".outlier"), names(new_data))
+  if (length(reserved) > 0L) {
+    oddity_abort(
+      "`new_data` must not have columns named `.score` or `.outlier`.",
+      "reserved_names",
+      x = sprintf(
+        "Reserved %s: %s.",
+        plural(length(reserved), "name", "names"), format_names(reserved)
+      ),
+      i = "These names are reserved for the output of `augment()`; rename the columns.",
+      call = rlang::current_env()
+    )
+  }
   score <- predict(x, new_data, type = "score", reference = "train")
-  class <- predict(x, new_data, type = "class", reference = "train")
+  class <- score_class(score, x$threshold)
   out <- if (is.data.frame(new_data)) {
     tibble::as_tibble(new_data)
   } else {
@@ -101,7 +115,7 @@ tidy_ecdf_fit <- function(fit) {
 #' ecod(iris[1:4])
 #' @export
 print.oddity_fit <- function(x, ...) {
-  n_out <- sum(x$train_scores > x$threshold)
+  n_out <- sum(score_class(x$train_scores, x$threshold) == "outlier")
   cat("<oddity_fit: ", toupper(x$method), ">\n", sep = "")
   cat("n: ", x$n_train, ", p: ", length(x$feature_names), "\n", sep = "")
   cat("contamination: ", format(x$contamination), "\n", sep = "")

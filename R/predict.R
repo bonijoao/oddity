@@ -92,12 +92,18 @@ predict.oddity_fit <- function(object, new_data = NULL,
   }
 
   if (type == "class") {
-    return(factor(
-      ifelse(scores > object$threshold, "outlier", "inlier"),
-      levels = c("outlier", "inlier")
-    ))
+    return(score_class(scores, object$threshold))
   }
   scores
+}
+
+# Label of each score: "outlier" when strictly above the threshold. The one
+# rule behind predict(type = "class"), augment() and print().
+score_class <- function(scores, threshold) {
+  factor(
+    ifelse(scores > threshold, "outlier", "inlier"),
+    levels = c("outlier", "inlier")
+  )
 }
 
 # Choice argument with the vector of choices as default, as in `match.arg()`,

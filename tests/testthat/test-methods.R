@@ -63,3 +63,27 @@ for (nm in names(detectors)) {
     expect_identical(withVisible(print(fit))$visible, FALSE)
   })
 }
+
+test_that("augment refuses reserved column names", {
+  df <- method_data()
+  fit <- ecod(df)
+  for (nm in c(".score", ".outlier")) {
+    bad <- df
+    bad[[nm]] <- 1
+    expect_error(augment(fit, bad), class = "oddity_error_reserved_names")
+  }
+  both <- cbind(df, .score = 1, .outlier = 2)
+  expect_error(augment(fit, both), class = "oddity_error_reserved_names")
+  expect_snapshot(augment(fit, both), error = TRUE)
+})
+
+test_that("augment .outlier equals predict class; ties are inliers", {
+  df <- method_data()
+  fit <- copod(df, contamination = 0.2)
+  expect_identical(augment(fit, df)$.outlier, predict(fit, df, type = "class"))
+  expect_identical(score_class(c(1, 2, 3), 2), factor(c("inlier", "inlier", "outlier"), levels = c("outlier", "inlier")))
+  expect_identical(
+    sum(score_class(fit$train_scores, fit$threshold) == "outlier"),
+    sum(predict(fit, type = "class") == "outlier")
+  )
+})

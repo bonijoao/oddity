@@ -20,3 +20,13 @@
       threshold: 3.69
       training outliers: 4
 
+# augment refuses reserved column names
+
+    Code
+      augment(fit, both)
+    Condition
+      Error in `augment()`:
+      ! `new_data` must not have columns named `.score` or `.outlier`.
+      x Reserved names: `.score`, `.outlier`.
+      i These names are reserved for the output of `augment()`; rename the columns.
+
