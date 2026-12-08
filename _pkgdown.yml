@@ -51,3 +51,7 @@ reference:
       - tidy.oddity_ecod
       - print.oddity_fit
       - reexports
+  - title: recipes steps
+    desc: Score or filter outliers inside a 'recipes' preprocessing pipeline.
+    contents:
+      - step_oddity_score

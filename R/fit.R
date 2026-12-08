@@ -311,3 +311,27 @@ fit_call <- function(method, call) {
   call[[1L]] <- as.name(method)
   call
 }
+
+# Detectors that can be chosen by name, as in the `method` argument of the
+# 'recipes' steps.
+oddity_methods <- c("ecod", "copod")
+
+#' Fit a detector chosen by name
+#'
+#' Thin wrapper over the shared fitting path, for callers that hold the
+#' detector name in a string (the 'recipes' steps).
+#'
+#' @param method One of `oddity_methods`.
+#' @param X Matrix or data frame of predictors.
+#' @param contamination Expected proportion of outliers.
+#' @param error_call Call shown in errors.
+#' @return An `oddity_fit`.
+#' @noRd
+oddity_fit_by_name <- function(method, X, contamination = 0.1,
+                               error_call = rlang::caller_env()) {
+  oddity_fit_detector(
+    method, X, contamination,
+    call = rlang::call2(method, quote(x), contamination = contamination),
+    error_call = error_call
+  )
+}

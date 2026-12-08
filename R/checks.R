@@ -7,6 +7,7 @@
 #   oddity_error_out_of_range    number outside the allowed range (or not finite)
 #   oddity_error_bad_choice      string not among the valid choices
 #   oddity_error_not_data_frame  input is not a data frame
+#   oddity_error_bad_value       empty string where a name is required
 #
 # Warning classes (every warning also inherits from `oddity_warning`) are
 # created by the callers through `oddity_warn()`.
@@ -152,6 +153,43 @@ check_data_frame <- function(x, arg, call = rlang::caller_env()) {
       x = supplied(x),
       call = call
     )
+  }
+  invisible(x)
+}
+
+#' Check a single non-empty string
+#' @inheritParams check_number
+#' @noRd
+check_string <- function(x, arg, call = rlang::caller_env()) {
+  header <- sprintf("`%s` must be a single non-empty string.", arg)
+  if (!is.character(x)) {
+    oddity_abort(header, "bad_type", x = supplied(x), call = call)
+  }
+  if (length(x) != 1L) {
+    oddity_abort(header, "bad_length", x = supplied(x), call = call)
+  }
+  if (is.na(x)) {
+    oddity_abort(header, "missing_value", x = supplied(x), call = call)
+  }
+  if (!nzchar(x)) {
+    oddity_abort(header, "bad_value", x = 'You supplied "".', call = call)
+  }
+  invisible(x)
+}
+
+#' Check a single `TRUE` or `FALSE`
+#' @inheritParams check_number
+#' @noRd
+check_flag <- function(x, arg, call = rlang::caller_env()) {
+  header <- sprintf("`%s` must be `TRUE` or `FALSE`.", arg)
+  if (!is.logical(x)) {
+    oddity_abort(header, "bad_type", x = supplied(x), call = call)
+  }
+  if (length(x) != 1L) {
+    oddity_abort(header, "bad_length", x = supplied(x), call = call)
+  }
+  if (is.na(x)) {
+    oddity_abort(header, "missing_value", x = supplied(x), call = call)
   }
   invisible(x)
 }
