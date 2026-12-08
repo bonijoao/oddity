@@ -63,3 +63,12 @@ Augment data with scores, summarise a fit and print it.
   [`tidy`](https://bonijoao.github.io/oddity/reference/reexports.md) :
   Objects exported from other packages
 
+## recipes steps
+
+Score or filter outliers inside a ‘recipes’ preprocessing pipeline.
+
+- [`step_oddity_score()`](https://bonijoao.github.io/oddity/reference/step_oddity_score.md)
+  : Outlier score step
+- [`step_oddity_filter()`](https://bonijoao.github.io/oddity/reference/step_oddity_filter.md)
+  : Outlier filter step
+
