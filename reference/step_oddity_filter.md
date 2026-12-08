@@ -80,13 +80,11 @@ Give exactly one of `contamination` and `threshold`:
 
 - `contamination = 0.05` sets the threshold at
   [`recipes::prep()`](https://recipes.tidymodels.org/reference/prep.html)
-  to the `1 - contamination` quantile of the training scores of the fit,
-  as [`ecod()`](https://bonijoao.github.io/oddity/reference/ecod.md) and
-  [`copod()`](https://bonijoao.github.io/oddity/reference/copod.md) do
-  (the training scores of 'PyOD').
+  to the `1 - contamination` quantile of the scores of the training rows
+  as [`bake()`](https://recipes.tidymodels.org/reference/bake.html)
+  computes them, so about that share of the training rows is removed.
 
-- `threshold = <score>` fixes the threshold, on the scale of the scores
-  of `predict(fit, new_data)`.
+- `threshold = <score>` fixes the threshold, on that same scale.
 
 At
 [`recipes::bake()`](https://recipes.tidymodels.org/reference/bake.html),
@@ -104,23 +102,18 @@ when the recipe is prepared (as returned by `bake(new_data = NULL)` or
 and never from new data, so that predictions are made for every row. Set
 `skip = FALSE` to filter new data as well.
 
-With `contamination`, the share of training rows removed is usually
-smaller than `contamination`, and can be much smaller with few rows. The
-threshold comes from the training scores of the fit, where the tail
-probabilities of a training row are `count / n`; the rows themselves are
-scored as by
-[`bake()`](https://recipes.tidymodels.org/reference/bake.html), where
-they are `(count + 1) / (n + 1)`, so each row looks slightly less
-extreme than in the fit. The gap shrinks as the number of rows grows and
-widens with the number of columns, since every column adds its share. In
-simulations with standard normal columns, ECOD with
-`contamination = 0.1` removed on average 9.8% of 1000 rows with one
-column (9.0% with 10 columns), 9.0% of 200 rows with one column (7.4%
-with 3 columns, 6.7% with 10) and only 2.6% of 50 rows with 10 columns.
-Use `threshold` to set the cut-off on the
-[`bake()`](https://recipes.tidymodels.org/reference/bake.html) scale
-directly, choosing it, for example, from the quantiles reported by
-[`tidy()`](https://generics.r-lib.org/reference/tidy.html).
+The scores of the training rows are those of
+`predict(fit, training_data, reference = "train")`: each training row is
+counted once in the training data and once as the row being scored, so
+its tail probabilities are `(count + 1) / (n + 1)`, as for new rows.
+They are therefore a little lower than the training scores of the fit
+(`predict(fit)`, those of 'PyOD'), and the step's threshold is not
+`fit$threshold`. Taking the threshold on the scale of the scores it is
+compared with makes `contamination` the share of training rows removed
+(up to ties and rounding to whole rows), whatever the numbers of rows
+and columns, and gives new rows the same cut-off. The quantiles reported
+by [`tidy()`](https://generics.r-lib.org/reference/tidy.html) are on
+this scale too, to help choose a `threshold`.
 
 Case weights are not used.
 
@@ -132,8 +125,9 @@ this step, a tibble is returned with columns `terms` (the selected
 columns, or the selectors before
 [`prep()`](https://recipes.tidymodels.org/reference/prep.html)),
 `method`, `threshold`, `q50`, `q90`, `q95`, `q99` (the 50%, 90%, 95% and
-99% quantiles of the training scores of the fit, type 7, to help choose
-a `threshold`) and `id`. Before
+99% quantiles, type 7, of the scores of the training rows as
+[`bake()`](https://recipes.tidymodels.org/reference/bake.html) computes
+them, to help choose a `threshold`) and `id`. Before
 [`prep()`](https://recipes.tidymodels.org/reference/prep.html),
 `threshold` and the quantiles are `NA`.
 
@@ -180,20 +174,20 @@ tidy(prepped, number = 1)
 #> # A tibble: 10 × 8
 #>    terms method threshold   q50   q90   q95   q99 id                 
 #>    <chr> <chr>      <dbl> <dbl> <dbl> <dbl> <dbl> <chr>              
-#>  1 cyl   ecod        15.7  11.7  15.7  17.0  17.4 oddity_filter_SwlKL
-#>  2 disp  ecod        15.7  11.7  15.7  17.0  17.4 oddity_filter_SwlKL
-#>  3 hp    ecod        15.7  11.7  15.7  17.0  17.4 oddity_filter_SwlKL
-#>  4 drat  ecod        15.7  11.7  15.7  17.0  17.4 oddity_filter_SwlKL
-#>  5 wt    ecod        15.7  11.7  15.7  17.0  17.4 oddity_filter_SwlKL
-#>  6 qsec  ecod        15.7  11.7  15.7  17.0  17.4 oddity_filter_SwlKL
-#>  7 vs    ecod        15.7  11.7  15.7  17.0  17.4 oddity_filter_SwlKL
-#>  8 am    ecod        15.7  11.7  15.7  17.0  17.4 oddity_filter_SwlKL
-#>  9 gear  ecod        15.7  11.7  15.7  17.0  17.4 oddity_filter_SwlKL
-#> 10 carb  ecod        15.7  11.7  15.7  17.0  17.4 oddity_filter_SwlKL
+#>  1 cyl   ecod        14.0  10.8  14.0  15.0  15.3 oddity_filter_SwlKL
+#>  2 disp  ecod        14.0  10.8  14.0  15.0  15.3 oddity_filter_SwlKL
+#>  3 hp    ecod        14.0  10.8  14.0  15.0  15.3 oddity_filter_SwlKL
+#>  4 drat  ecod        14.0  10.8  14.0  15.0  15.3 oddity_filter_SwlKL
+#>  5 wt    ecod        14.0  10.8  14.0  15.0  15.3 oddity_filter_SwlKL
+#>  6 qsec  ecod        14.0  10.8  14.0  15.0  15.3 oddity_filter_SwlKL
+#>  7 vs    ecod        14.0  10.8  14.0  15.0  15.3 oddity_filter_SwlKL
+#>  8 am    ecod        14.0  10.8  14.0  15.0  15.3 oddity_filter_SwlKL
+#>  9 gear  ecod        14.0  10.8  14.0  15.0  15.3 oddity_filter_SwlKL
+#> 10 carb  ecod        14.0  10.8  14.0  15.0  15.3 oddity_filter_SwlKL
 
 # Training rows without the outliers
 nrow(bake(prepped, new_data = NULL))
-#> [1] 32
+#> [1] 28
 
 # New data keeps every row (skip = TRUE)
 nrow(bake(prepped, mtcars))

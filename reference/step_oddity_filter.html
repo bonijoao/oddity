@@ -120,10 +120,10 @@ sequence of any existing operations.</p>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>Give exactly one of <code>contamination</code> and <code>threshold</code>:</p><ul><li><p><code>contamination = 0.05</code> sets the threshold at <code><a href="https://recipes.tidymodels.org/reference/prep.html" class="external-link">recipes::prep()</a></code> to the
-<code>1 - contamination</code> quantile of the training scores of the fit, as
-<code><a href="ecod.html">ecod()</a></code> and <code><a href="copod.html">copod()</a></code> do (the training scores of 'PyOD').</p></li>
-<li><p><code>threshold = &lt;score&gt;</code> fixes the threshold, on the scale of the scores of
-<code>predict(fit, new_data)</code>.</p></li>
+<code>1 - contamination</code> quantile of the scores of the training rows as
+<code><a href="https://recipes.tidymodels.org/reference/bake.html" class="external-link">bake()</a></code> computes them, so about that share of the training rows is
+removed.</p></li>
+<li><p><code>threshold = &lt;score&gt;</code> fixes the threshold, on that same scale.</p></li>
 </ul><p>At <code><a href="https://recipes.tidymodels.org/reference/bake.html" class="external-link">recipes::bake()</a></code>, each row is scored with
 <code>predict(fit, new_data, reference = "train")</code> (see <code><a href="predict.oddity_fit.html">predict.oddity_fit()</a></code>)
 and removed when its score is strictly greater than the threshold, the
@@ -134,19 +134,17 @@ rows of the batch.</p>
 when the recipe is prepared (as returned by <code>bake(new_data = NULL)</code> or
 <code><a href="https://recipes.tidymodels.org/reference/juice.html" class="external-link">recipes::juice()</a></code>), and never from new data, so that predictions are made
 for every row. Set <code>skip = FALSE</code> to filter new data as well.</p>
-<p>With <code>contamination</code>, the share of training rows removed is usually
-smaller than <code>contamination</code>, and can be much smaller with few rows. The
-threshold comes from the training scores of the fit, where the tail
-probabilities of a training row are <code>count / n</code>; the rows themselves are
-scored as by <code><a href="https://recipes.tidymodels.org/reference/bake.html" class="external-link">bake()</a></code>, where they are <code>(count + 1) / (n + 1)</code>, so each row
-looks slightly less extreme than in the fit. The gap shrinks as the number
-of rows grows and widens with the number of columns, since every column
-adds its share. In simulations with standard normal columns, ECOD with
-<code>contamination = 0.1</code> removed on average 9.8% of 1000 rows with one column
-(9.0% with 10 columns), 9.0% of 200 rows with one column (7.4% with 3
-columns, 6.7% with 10) and only 2.6% of 50 rows with 10 columns. Use
-<code>threshold</code> to set the cut-off on the <code><a href="https://recipes.tidymodels.org/reference/bake.html" class="external-link">bake()</a></code> scale directly, choosing it,
-for example, from the quantiles reported by <code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code>.</p>
+<p>The scores of the training rows are those of
+<code>predict(fit, training_data, reference = "train")</code>: each training row is
+counted once in the training data and once as the row being scored, so its
+tail probabilities are <code>(count + 1) / (n + 1)</code>, as for new rows. They are
+therefore a little lower than the training scores of the fit
+(<code>predict(fit)</code>, those of 'PyOD'), and the step's threshold is not
+<code>fit$threshold</code>. Taking the threshold on the scale of the scores it is
+compared with makes <code>contamination</code> the share of training rows removed (up
+to ties and rounding to whole rows), whatever the numbers of rows and
+columns, and gives new rows the same cut-off. The quantiles reported by
+<code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code> are on this scale too, to help choose a <code>threshold</code>.</p>
 <p>Case weights are not used.</p>
     </div>
     <div class="section level2">
@@ -154,8 +152,8 @@ for example, from the quantiles reported by <code><a href="https://generics.r-li
     <p>When you <code><a href="https://recipes.tidymodels.org/reference/tidy.recipe.html" class="external-link">tidy()</a></code> this step, a tibble is returned
 with columns <code>terms</code> (the selected columns, or the selectors before
 <code><a href="https://recipes.tidymodels.org/reference/prep.html" class="external-link">prep()</a></code>), <code>method</code>, <code>threshold</code>, <code>q50</code>, <code>q90</code>, <code>q95</code>, <code>q99</code> (the 50%,
-90%, 95% and 99% quantiles of the training scores of the fit, type 7, to
-help choose a <code>threshold</code>) and <code>id</code>. Before <code><a href="https://recipes.tidymodels.org/reference/prep.html" class="external-link">prep()</a></code>, <code>threshold</code> and the
+90%, 95% and 99% quantiles, type 7, of the scores of the training rows as
+<code><a href="https://recipes.tidymodels.org/reference/bake.html" class="external-link">bake()</a></code> computes them, to help choose a <code>threshold</code>) and <code>id</code>. Before <code><a href="https://recipes.tidymodels.org/reference/prep.html" class="external-link">prep()</a></code>, <code>threshold</code> and the
 quantiles are <code>NA</code>.</p>
     </div>
     <div class="section level2">
@@ -200,20 +198,20 @@ quantiles are <code>NA</code>.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 10 × 8</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    terms method threshold   q50   q90   q95   q99 id                 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>              </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 1</span> cyl   ecod        15.7  11.7  15.7  17.0  17.4 oddity_filter_SwlKL</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 2</span> disp  ecod        15.7  11.7  15.7  17.0  17.4 oddity_filter_SwlKL</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 3</span> hp    ecod        15.7  11.7  15.7  17.0  17.4 oddity_filter_SwlKL</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 4</span> drat  ecod        15.7  11.7  15.7  17.0  17.4 oddity_filter_SwlKL</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 5</span> wt    ecod        15.7  11.7  15.7  17.0  17.4 oddity_filter_SwlKL</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 6</span> qsec  ecod        15.7  11.7  15.7  17.0  17.4 oddity_filter_SwlKL</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 7</span> vs    ecod        15.7  11.7  15.7  17.0  17.4 oddity_filter_SwlKL</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 8</span> am    ecod        15.7  11.7  15.7  17.0  17.4 oddity_filter_SwlKL</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 9</span> gear  ecod        15.7  11.7  15.7  17.0  17.4 oddity_filter_SwlKL</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">10</span> carb  ecod        15.7  11.7  15.7  17.0  17.4 oddity_filter_SwlKL</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 1</span> cyl   ecod        14.0  10.8  14.0  15.0  15.3 oddity_filter_SwlKL</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 2</span> disp  ecod        14.0  10.8  14.0  15.0  15.3 oddity_filter_SwlKL</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 3</span> hp    ecod        14.0  10.8  14.0  15.0  15.3 oddity_filter_SwlKL</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 4</span> drat  ecod        14.0  10.8  14.0  15.0  15.3 oddity_filter_SwlKL</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 5</span> wt    ecod        14.0  10.8  14.0  15.0  15.3 oddity_filter_SwlKL</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 6</span> qsec  ecod        14.0  10.8  14.0  15.0  15.3 oddity_filter_SwlKL</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 7</span> vs    ecod        14.0  10.8  14.0  15.0  15.3 oddity_filter_SwlKL</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 8</span> am    ecod        14.0  10.8  14.0  15.0  15.3 oddity_filter_SwlKL</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 9</span> gear  ecod        14.0  10.8  14.0  15.0  15.3 oddity_filter_SwlKL</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">10</span> carb  ecod        14.0  10.8  14.0  15.0  15.3 oddity_filter_SwlKL</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Training rows without the outliers</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="fu"><a href="https://recipes.tidymodels.org/reference/bake.html" class="external-link">bake</a></span><span class="op">(</span><span class="va">prepped</span>, new_data <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 32</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 28</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># New data keeps every row (skip = TRUE)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="fu"><a href="https://recipes.tidymodels.org/reference/bake.html" class="external-link">bake</a></span><span class="op">(</span><span class="va">prepped</span>, <span class="va">mtcars</span><span class="op">)</span><span class="op">)</span></span></span>
