@@ -132,7 +132,6 @@ test_that("an existing column with the new name is an error", {
   rec <- recipes::recipe(y ~ ., data = df) |>
     step_oddity_score(a, b)
   expect_error(recipes::prep(rec), class = "oddity_error_name_collision")
-  expect_snapshot(recipes::prep(rec), error = TRUE)
 
   # The name is free in the training data but taken in new data. bake() of
   # the recipe drops columns it does not know, so call the step directly.
@@ -151,8 +150,6 @@ test_that("an existing column with the new name is an error", {
 test_that("constructor validates its arguments", {
   rec <- recipes::recipe(y ~ ., data = step_data())
   expect_error(step_oddity_score(rec, a, method = "hbos"), class = "oddity_error_bad_choice")
-  expect_snapshot(step_oddity_score(rec, a, method = "hbos"), error = TRUE)
-  expect_snapshot(step_oddity_score(rec, a, method = "cood"), error = TRUE)
   expect_error(step_oddity_score(rec, a, method = 1), class = "oddity_error_bad_type")
   expect_error(step_oddity_score(rec, a, method = c("ecod", "copod")), class = "oddity_error_bad_length")
   expect_error(step_oddity_score(rec, a, method = NA_character_), class = "oddity_error_missing_value")
@@ -249,6 +246,9 @@ test_that("registering the methods twice does not error", {
 test_that("s3_register() validates its arguments and defers unloaded packages", {
   expect_error(s3_register("prep", "foo"), class = "oddity_error_bad_generic")
   expect_error(s3_register(1, "foo"), class = "oddity_error_bad_generic")
+  expect_error(s3_register(sum, "foo"), class = "oddity_error_bad_generic")
+  expect_error(s3_register("a::b::c", "foo"), class = "oddity_error_bad_generic")
+  expect_error(s3_register("::prep", "foo"), class = "oddity_error_bad_generic")
   expect_error(s3_register("recipes::prep", 1), class = "oddity_error_bad_type")
   # A package that is not loaded: the registration waits for its onLoad hook.
   pkg <- "oddityNotAPackage"
@@ -256,4 +256,26 @@ test_that("s3_register() validates its arguments and defers unloaded packages", 
   hooks <- getHook(packageEvent(pkg, "onLoad"))
   expect_length(hooks, 1L)
   setHook(packageEvent(pkg, "onLoad"), NULL, "replace")
+})
+
+# Snapshots are skipped on CRAN, which skips the rest of their test: keep
+# them in tests of their own.
+test_that("error messages", {
+  rec <- recipes::recipe(y ~ ., data = step_data())
+  expect_snapshot(step_oddity_score(rec, a, method = "hbos"), error = TRUE)
+  expect_snapshot(step_oddity_score(rec, a, method = "cood"), error = TRUE)
+  expect_snapshot(step_oddity_score(rec, a, prefix = ""), error = TRUE)
+  expect_snapshot(step_oddity_score(iris, a), error = TRUE)
+  df <- step_data()
+  df$.oddity_ecod <- 1
+  rec <- recipes::recipe(y ~ ., data = df) |>
+    step_oddity_score(a, b)
+  expect_snapshot(recipes::prep(rec), error = TRUE)
+})
+
+test_that("print names the method and the columns", {
+  rec <- score_recipe(step_data(), method = "copod")
+  expect_message(print(rec$steps[[1]]), "Outlier scores (COPOD) for", fixed = TRUE)
+  expect_message(print(recipes::prep(rec)$steps[[1]]), "Trained")
+  expect_invisible(suppressMessages(print(rec$steps[[1]])))
 })

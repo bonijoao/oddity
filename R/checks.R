@@ -70,7 +70,7 @@ check_number <- function(x, arg, min = -Inf, max = Inf,
                          include_min = TRUE, include_max = TRUE,
                          call = rlang::caller_env()) {
   lo <- if (include_min) "[" else "("
-  hi <- if (include_max) "]" else ")"
+  hi <- if (include_max && is.finite(max)) "]" else ")"
   bounded <- is.finite(min) || is.finite(max)
   expected <- if (bounded) {
     sprintf("a single number in %s%s, %s%s", lo, format(min), format(max), hi)

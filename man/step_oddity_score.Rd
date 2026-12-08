@@ -108,3 +108,6 @@ recipe(mpg ~ ., data = train) |>
   subset(select = c(mpg, .oddity_copod))
 \dontshow{\}) # examplesIf}
 }
+\seealso{
+\code{\link[=step_oddity_filter]{step_oddity_filter()}} to remove outlying training rows.
+}

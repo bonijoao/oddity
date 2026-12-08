@@ -13,7 +13,7 @@
 #   oddity_error_bad_type     `class` is not a single string
 
 .onLoad <- function(libname, pkgname) {
-  for (cls in c("step_oddity_score")) {
+  for (cls in c("step_oddity_score", "step_oddity_filter")) {
     s3_register("recipes::prep", cls)
     s3_register("recipes::bake", cls)
   }

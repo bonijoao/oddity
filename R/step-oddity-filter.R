@@ -1,0 +1,245 @@
+# 'recipes' step that removes outlying rows.
+#
+# Error classes (every error also inherits from `oddity_error`):
+#   oddity_error_missing_threshold  neither `contamination` nor `threshold`
+#   oddity_error_exclusive_args     both `contamination` and `threshold`
+# (plus those of `step_oddity_score()` and of the argument checks)
+
+#' Outlier filter step
+#'
+#' `step_oddity_filter()` creates a *specification* of a recipe step that fits
+#' an outlier detector to the selected columns of the training data and
+#' removes the rows whose outlier score is above a threshold.
+#'
+#' @details
+#' Give exactly one of `contamination` and `threshold`:
+#'
+#' * `contamination = 0.05` sets the threshold at [recipes::prep()] to the
+#'   `1 - contamination` quantile of the training scores of the fit, as
+#'   [ecod()] and [copod()] do (the training scores of 'PyOD').
+#' * `threshold = <score>` fixes the threshold, on the scale of the scores of
+#'   `predict(fit, new_data)`.
+#'
+#' At [recipes::bake()], each row is scored with
+#' `predict(fit, new_data, reference = "train")` (see [predict.oddity_fit()])
+#' and removed when its score is strictly greater than the threshold, the
+#' rule of `predict(type = "class")`. Since each row is compared with the
+#' training data only, whether a row is removed doesn't depend on the other
+#' rows of the batch.
+#'
+#' By default `skip = TRUE`: rows are removed only from the training data,
+#' when the recipe is prepared (as returned by `bake(new_data = NULL)` or
+#' [recipes::juice()]), and never from new data, so that predictions are made
+#' for every row. Set `skip = FALSE` to filter new data as well.
+#'
+#' With `contamination`, the share of training rows removed is usually
+#' smaller than `contamination`, and can be much smaller with few rows. The
+#' threshold comes from the training scores of the fit, where the tail
+#' probabilities of a training row are `count / n`; the rows themselves are
+#' scored as by `bake()`, where they are `(count + 1) / (n + 1)`, so each row
+#' looks slightly less extreme than in the fit. The gap shrinks as the number
+#' of rows grows and widens with the number of columns, since every column
+#' adds its share. In simulations with standard normal columns, ECOD with
+#' `contamination = 0.1` removed on average 9.8% of 1000 rows with one column
+#' (9.0% with 10 columns), 9.0% of 200 rows with one column (7.4% with 3
+#' columns, 6.7% with 10) and only 2.6% of 50 rows with 10 columns. Use
+#' `threshold` to set the cut-off on the `bake()` scale directly, choosing it,
+#' for example, from the quantiles reported by `tidy()`.
+#'
+#' Case weights are not used.
+#'
+#' # Tidying
+#'
+#' When you [`tidy()`][recipes::tidy.recipe] this step, a tibble is returned
+#' with columns `terms` (the selected columns, or the selectors before
+#' `prep()`), `method`, `threshold`, `q50`, `q90`, `q95`, `q99` (the 50%,
+#' 90%, 95% and 99% quantiles of the training scores of the fit, type 7, to
+#' help choose a `threshold`) and `id`. Before `prep()`, `threshold` and the
+#' quantiles are `NA`.
+#'
+#' @inheritParams step_oddity_score
+#' @param contamination Expected proportion of outliers in the training data,
+#'   a number in (0, 0.5]; sets the threshold from the training scores.
+#' @param threshold Score above which a row is removed, a positive number.
+#' @param skip A logical: whether the step is skipped when the recipe is baked
+#'   with new data. By default `TRUE`, so only training rows are removed. See
+#'   [recipes::bake()].
+#'
+#' @return An updated version of `recipe` with the new step added to the
+#'   sequence of any existing operations.
+#'
+#' @seealso [step_oddity_score()] to add the score as a column.
+#'
+#' @examplesIf rlang::is_installed("recipes")
+#' library(recipes)
+#'
+#' rec <- recipe(mpg ~ ., data = mtcars) |>
+#'   step_oddity_filter(all_numeric_predictors(), contamination = 0.1)
+#' rec
+#'
+#' prepped <- prep(rec)
+#' tidy(prepped, number = 1)
+#'
+#' # Training rows without the outliers
+#' nrow(bake(prepped, new_data = NULL))
+#'
+#' # New data keeps every row (skip = TRUE)
+#' nrow(bake(prepped, mtcars))
+#'
+#' # A fixed threshold instead
+#' recipe(mpg ~ ., data = mtcars) |>
+#'   step_oddity_filter(disp, hp, wt, threshold = 5) |>
+#'   prep() |>
+#'   bake(new_data = NULL) |>
+#'   nrow()
+#' @export
+step_oddity_filter <- function(recipe, ..., method = "ecod",
+                               contamination = NULL, threshold = NULL,
+                               trained = FALSE, fit = NULL, skip = TRUE,
+                               id = recipes::rand_id("oddity_filter")) {
+  rlang::check_installed("recipes", "to use `step_oddity_filter()`.")
+  call <- rlang::current_env()
+  check_recipe(recipe, call)
+  check_choice(method, oddity_methods, "method", call = call)
+  check_cutoff_args(contamination, threshold, call)
+  check_flag(skip, "skip", call = call)
+  recipes::add_step(
+    recipe,
+    step_oddity_filter_new(
+      terms = rlang::enquos(...),
+      method = method,
+      contamination = contamination,
+      threshold = threshold,
+      trained = trained,
+      fit = fit,
+      skip = skip,
+      id = id
+    )
+  )
+}
+
+step_oddity_filter_new <- function(terms, method, contamination, threshold,
+                                   trained, fit, skip, id) {
+  recipes::step(
+    subclass = "oddity_filter",
+    terms = terms,
+    method = method,
+    contamination = contamination,
+    threshold = threshold,
+    role = NA_character_,
+    trained = trained,
+    fit = fit,
+    skip = skip,
+    id = id
+  )
+}
+
+# Exactly one of `contamination` and `threshold`, each valid.
+check_cutoff_args <- function(contamination, threshold, call) {
+  if (is.null(contamination) && is.null(threshold)) {
+    oddity_abort(
+      "`step_oddity_filter()` needs `contamination` or `threshold`.",
+      "missing_threshold",
+      x = "Neither was supplied.",
+      i = "Give the expected share of outliers, such as `contamination = 0.05`.",
+      i = "Or give the score above which rows are removed: `threshold = <score>`.",
+      call = call
+    )
+  }
+  if (!is.null(contamination) && !is.null(threshold)) {
+    oddity_abort(
+      "`contamination` and `threshold` can't both be supplied.",
+      "exclusive_args",
+      x = sprintf(
+        "You supplied `contamination = %s` and `threshold = %s`.",
+        describe_input(contamination), describe_input(threshold)
+      ),
+      i = "`contamination` sets the threshold from the training scores; `threshold` fixes it. Use one.",
+      call = call
+    )
+  }
+  if (!is.null(contamination)) {
+    check_proportion(contamination, "contamination", call = call)
+  } else {
+    check_positive(threshold, "threshold", call = call)
+  }
+  invisible()
+}
+
+# Registered in .onLoad() for recipes::prep().
+prep.step_oddity_filter <- function(x, training, info = NULL, ...) {
+  call <- rlang::call2("step_oddity_filter")
+  by_contamination <- !is.null(x$contamination)
+  fit <- step_fit(
+    x, training, info, call,
+    contamination = if (by_contamination) x$contamination else 0.1
+  )
+  threshold <- if (by_contamination) {
+    oddity_threshold(fit$train_scores, x$contamination)
+  } else {
+    x$threshold
+  }
+  step_oddity_filter_new(
+    terms = x$terms,
+    method = x$method,
+    contamination = x$contamination,
+    threshold = threshold,
+    trained = TRUE,
+    fit = fit,
+    skip = x$skip,
+    id = x$id
+  )
+}
+
+# Registered in .onLoad() for recipes::bake().
+bake.step_oddity_filter <- function(object, new_data, ...) {
+  scores <- predict(object$fit, new_data, reference = "train")
+  keep <- score_class(scores, object$threshold) == "inlier"
+  new_data[keep, , drop = FALSE]
+}
+
+#' @export
+#' @noRd
+print.step_oddity_filter <- function(x, width = max(20, options()$width - 30),
+                                     ...) {
+  cutoff <- if (!is.null(x$contamination)) {
+    sprintf("contamination = %s", format(x$contamination))
+  } else {
+    sprintf("threshold = %s", format(x$threshold))
+  }
+  title <- sprintf("Outlier filter (%s, %s) for ", toupper(x$method), cutoff)
+  recipes::print_step(x$fit$feature_names, x$terms, x$trained, title, width)
+  invisible(x)
+}
+
+#' @export
+#' @noRd
+tidy.step_oddity_filter <- function(x, ...) {
+  out <- step_tidy_base(x)
+  n <- nrow(out)
+  if (isTRUE(x$trained)) {
+    threshold <- x$threshold
+    q <- stats::quantile(
+      x$fit$train_scores, c(0.5, 0.9, 0.95, 0.99), type = 7, names = FALSE
+    )
+  } else {
+    threshold <- NA_real_
+    q <- rep(NA_real_, 4L)
+  }
+  tibble::tibble(
+    terms = out$terms,
+    method = out$method,
+    threshold = rep(threshold, n),
+    q50 = rep(q[[1L]], n),
+    q90 = rep(q[[2L]], n),
+    q95 = rep(q[[3L]], n),
+    q99 = rep(q[[4L]], n),
+    id = out$id
+  )
+}
+
+#' @export
+#' @noRd
+required_pkgs.step_oddity_filter <- function(x, ...) {
+  "oddity"
+}

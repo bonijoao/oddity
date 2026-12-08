@@ -55,3 +55,4 @@ reference:
     desc: Score or filter outliers inside a 'recipes' preprocessing pipeline.
     contents:
       - step_oddity_score
+      - step_oddity_filter

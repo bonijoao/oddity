@@ -62,6 +62,8 @@
 #' @return An updated version of `recipe` with the new step added to the
 #'   sequence of any existing operations.
 #'
+#' @seealso [step_oddity_filter()] to remove outlying training rows.
+#'
 #' @examplesIf rlang::is_installed("recipes")
 #' library(recipes)
 #'
