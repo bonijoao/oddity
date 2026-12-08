@@ -15,10 +15,10 @@
 #' Give exactly one of `contamination` and `threshold`:
 #'
 #' * `contamination = 0.05` sets the threshold at [recipes::prep()] to the
-#'   `1 - contamination` quantile of the training scores of the fit, as
-#'   [ecod()] and [copod()] do (the training scores of 'PyOD').
-#' * `threshold = <score>` fixes the threshold, on the scale of the scores of
-#'   `predict(fit, new_data)`.
+#'   `1 - contamination` quantile of the scores of the training rows as
+#'   `bake()` computes them, so about that share of the training rows is
+#'   removed.
+#' * `threshold = <score>` fixes the threshold, on that same scale.
 #'
 #' At [recipes::bake()], each row is scored with
 #' `predict(fit, new_data, reference = "train")` (see [predict.oddity_fit()])
@@ -32,19 +32,17 @@
 #' [recipes::juice()]), and never from new data, so that predictions are made
 #' for every row. Set `skip = FALSE` to filter new data as well.
 #'
-#' With `contamination`, the share of training rows removed is usually
-#' smaller than `contamination`, and can be much smaller with few rows. The
-#' threshold comes from the training scores of the fit, where the tail
-#' probabilities of a training row are `count / n`; the rows themselves are
-#' scored as by `bake()`, where they are `(count + 1) / (n + 1)`, so each row
-#' looks slightly less extreme than in the fit. The gap shrinks as the number
-#' of rows grows and widens with the number of columns, since every column
-#' adds its share. In simulations with standard normal columns, ECOD with
-#' `contamination = 0.1` removed on average 9.8% of 1000 rows with one column
-#' (9.0% with 10 columns), 9.0% of 200 rows with one column (7.4% with 3
-#' columns, 6.7% with 10) and only 2.6% of 50 rows with 10 columns. Use
-#' `threshold` to set the cut-off on the `bake()` scale directly, choosing it,
-#' for example, from the quantiles reported by `tidy()`.
+#' The scores of the training rows are those of
+#' `predict(fit, training_data, reference = "train")`: each training row is
+#' counted once in the training data and once as the row being scored, so its
+#' tail probabilities are `(count + 1) / (n + 1)`, as for new rows. They are
+#' therefore a little lower than the training scores of the fit
+#' (`predict(fit)`, those of 'PyOD'), and the step's threshold is not
+#' `fit$threshold`. Taking the threshold on the scale of the scores it is
+#' compared with makes `contamination` the share of training rows removed (up
+#' to ties and rounding to whole rows), whatever the numbers of rows and
+#' columns, and gives new rows the same cut-off. The quantiles reported by
+#' `tidy()` are on this scale too, to help choose a `threshold`.
 #'
 #' Case weights are not used.
 #'
@@ -53,8 +51,8 @@
 #' When you [`tidy()`][recipes::tidy.recipe] this step, a tibble is returned
 #' with columns `terms` (the selected columns, or the selectors before
 #' `prep()`), `method`, `threshold`, `q50`, `q90`, `q95`, `q99` (the 50%,
-#' 90%, 95% and 99% quantiles of the training scores of the fit, type 7, to
-#' help choose a `threshold`) and `id`. Before `prep()`, `threshold` and the
+#' 90%, 95% and 99% quantiles, type 7, of the scores of the training rows as
+#' `bake()` computes them, to help choose a `threshold`) and `id`. Before `prep()`, `threshold` and the
 #' quantiles are `NA`.
 #'
 #' @inheritParams step_oddity_score
@@ -119,7 +117,7 @@ step_oddity_filter <- function(recipe, ..., method = "ecod",
 }
 
 step_oddity_filter_new <- function(terms, method, contamination, threshold,
-                                   trained, fit, skip, id) {
+                                   trained, fit, skip, id, scores = NULL) {
   recipes::step(
     subclass = "oddity_filter",
     terms = terms,
@@ -129,6 +127,7 @@ step_oddity_filter_new <- function(terms, method, contamination, threshold,
     role = NA_character_,
     trained = trained,
     fit = fit,
+    scores = scores,
     skip = skip,
     id = id
   )
@@ -168,14 +167,14 @@ check_cutoff_args <- function(contamination, threshold, call) {
 
 # Registered in .onLoad() for recipes::prep().
 prep.step_oddity_filter <- function(x, training, info = NULL, ...) {
-  call <- rlang::call2("step_oddity_filter")
-  by_contamination <- !is.null(x$contamination)
-  fit <- step_fit(
-    x, training, info, call,
-    contamination = if (by_contamination) x$contamination else 0.1
-  )
-  threshold <- if (by_contamination) {
-    oddity_threshold(fit$train_scores, x$contamination)
+  # Errors name no call: recipes reports them as caused in this step.
+  fit <- step_fit(x, training, info, contamination = x$contamination)
+  # Scores of the training rows as bake() computes them (reference "train",
+  # so with the +1 correction): the threshold and the quantiles of tidy()
+  # are on the scale of the scores the filter compares with them.
+  scores <- predict(fit, training, reference = "train")
+  threshold <- if (!is.null(x$contamination)) {
+    oddity_threshold(scores, x$contamination)
   } else {
     x$threshold
   }
@@ -186,6 +185,7 @@ prep.step_oddity_filter <- function(x, training, info = NULL, ...) {
     threshold = threshold,
     trained = TRUE,
     fit = fit,
+    scores = scores,
     skip = x$skip,
     id = x$id
   )
@@ -220,7 +220,7 @@ tidy.step_oddity_filter <- function(x, ...) {
   if (isTRUE(x$trained)) {
     threshold <- x$threshold
     q <- stats::quantile(
-      x$fit$train_scores, c(0.5, 0.9, 0.95, 0.99), type = 7, names = FALSE
+      x$scores, c(0.5, 0.9, 0.95, 0.99), type = 7, names = FALSE
     )
   } else {
     threshold <- NA_real_

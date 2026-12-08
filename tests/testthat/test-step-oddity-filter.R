@@ -21,13 +21,16 @@ test_that("contamination removes about that share of the training rows", {
   rec <- recipes::prep(filter_recipe(df, contamination = 0.1))
   fit <- ecod(df[c("a", "b", "c")], contamination = 0.1)
   step <- rec$steps[[1]]
-  expect_equal(step$threshold, fit$threshold)
+  # The threshold is the quantile of the bake() scores of the training rows,
+  # which are lower than the PyOD training scores.
+  expect_equal(step$threshold, oddity_threshold(predict(fit, df), 0.1))
+  expect_lt(step$threshold, fit$threshold)
+  expect_identical(step$scores, predict(fit, df))
   juiced <- recipes::bake(rec, new_data = NULL)
   removed <- 1 - nrow(juiced) / nrow(df)
-  expect_gt(removed, 0.05)
-  expect_lte(removed, 0.1)
+  expect_lte(abs(removed - 0.1), 1 / nrow(df) + 1e-8)
   # The rows removed are those whose bake() score is above the threshold.
-  keep <- predict(fit, df) <= fit$threshold
+  keep <- predict(fit, df) <= step$threshold
   expect_equal(juiced$a, df$a[keep])
   expect_identical(recipes::juice(rec), juiced)
 })
@@ -51,7 +54,7 @@ test_that("skip = FALSE also filters new data", {
   new <- df[151:200, ]
   new[1, c("a", "b", "c")] <- list(50, 50, -50)
   out <- recipes::bake(rec, new)
-  keep <- predict(fit, new) <= fit$threshold
+  keep <- predict(fit, new) <= rec$steps[[1]]$threshold
   expect_false(keep[1])
   expect_equal(out$a, new$a[keep])
 })
@@ -80,8 +83,9 @@ test_that("method = 'copod' works", {
   df <- filter_data()
   rec <- recipes::prep(filter_recipe(df, method = "copod", contamination = 0.05))
   fit <- copod(df[c("a", "b", "c")], contamination = 0.05)
-  expect_equal(rec$steps[[1]]$threshold, fit$threshold)
-  keep <- predict(fit, df) <= fit$threshold
+  expect_equal(rec$steps[[1]]$threshold, oddity_threshold(predict(fit, df), 0.05))
+  keep <- predict(fit, df) <= rec$steps[[1]]$threshold
+  expect_lte(abs(mean(!keep) - 0.05), 1 / nrow(df) + 1e-8)
   expect_equal(recipes::bake(rec, NULL)$a, df$a[keep])
 })
 
@@ -137,7 +141,7 @@ test_that("Review Focus 5: bake of 1 row and of repeated rows keeps them all", {
   fit <- ecod(df[1:150, c("a", "b", "c")], contamination = 0.2)
   scores <- predict(fit, df[151:200, ])
   out_row <- df[150 + which.max(scores), ]
-  expect_gt(predict(fit, out_row), fit$threshold)
+  expect_gt(predict(fit, out_row), rec$steps[[1]]$threshold)
   expect_identical(nrow(recipes::bake(rec, out_row)), 1L)
   rep_rows <- out_row[c(1, 1, 1), ]
   expect_identical(nrow(recipes::bake(rec, rep_rows)), 3L)
@@ -166,9 +170,9 @@ test_that("tidy before and after prep", {
   prepped <- recipes::prep(rec)
   after <- recipes::tidy(prepped, number = 1)
   fit <- ecod(df[c("a", "b", "c")], contamination = 0.1)
-  q <- unname(stats::quantile(fit$train_scores, c(0.5, 0.9, 0.95, 0.99), type = 7))
+  q <- unname(stats::quantile(predict(fit, df), c(0.5, 0.9, 0.95, 0.99), type = 7))
   expect_identical(nrow(after), 3L)
-  expect_equal(after$threshold, rep(fit$threshold, 3))
+  expect_equal(after$threshold, rep(oddity_threshold(predict(fit, df), 0.1), 3))
   expect_equal(after$q50, rep(q[1], 3))
   expect_equal(after$q90, rep(q[2], 3))
   expect_equal(after$q95, rep(q[3], 3))
@@ -219,6 +223,9 @@ test_that("error messages", {
   expect_snapshot(step_oddity_filter(rec, a, contamination = 0.1, threshold = 3), error = TRUE)
   expect_snapshot(step_oddity_filter(rec, a, contamination = 0.7), error = TRUE)
   expect_snapshot(step_oddity_filter(rec, a, threshold = -1), error = TRUE)
+  rec <- recipes::recipe(y ~ ., data = filter_data()) |>
+    step_oddity_filter(recipes::all_predictors(), contamination = 0.1)
+  expect_snapshot(recipes::prep(rec), error = TRUE)
 })
 
 test_that("print shows how the threshold is set", {
@@ -228,4 +235,34 @@ test_that("print shows how the threshold is set", {
   rec <- filter_recipe(df, contamination = 0.05)
   expect_message(print(recipes::prep(rec)$steps[[1]]), "ECOD, contamination = 0.05")
   expect_invisible(suppressMessages(print(rec$steps[[1]])))
+})
+
+test_that("contamination holds with few rows and many columns", {
+  for (method in c("ecod", "copod")) {
+    for (seed in 1:5) {
+      set.seed(seed)
+      X <- as.data.frame(matrix(rnorm(500), ncol = 10))
+      rec <- recipes::recipe(~ ., data = X) |>
+        step_oddity_filter(recipes::all_predictors(), method = method, contamination = 0.1) |>
+        recipes::prep()
+      removed <- 1 - nrow(recipes::bake(rec, NULL)) / 50
+      expect_lte(abs(removed - 0.1), 1 / 50 + 1e-8)
+    }
+  }
+})
+
+test_that("a threshold chosen from tidy() quantiles removes the expected share", {
+  df <- filter_data()
+  q90 <- recipes::tidy(recipes::prep(filter_recipe(df, contamination = 0.1)), number = 1)$q90[1]
+  rec <- recipes::prep(filter_recipe(df, threshold = q90))
+  removed <- 1 - nrow(recipes::bake(rec, NULL)) / nrow(df)
+  expect_lte(abs(removed - 0.1), 1 / nrow(df) + 1e-8)
+})
+
+test_that("the stored fit call shows only the contamination that was set", {
+  df <- filter_data()
+  by_cont <- recipes::prep(filter_recipe(df, contamination = 0.05))$steps[[1]]$fit
+  expect_identical(by_cont$call, quote(ecod(x, contamination = 0.05)))
+  by_thr <- recipes::prep(filter_recipe(df, threshold = 5))$steps[[1]]$fit
+  expect_identical(by_thr$call, quote(ecod(x)))
 })

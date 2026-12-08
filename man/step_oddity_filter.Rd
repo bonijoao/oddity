@@ -56,10 +56,10 @@ removes the rows whose outlier score is above a threshold.
 Give exactly one of \code{contamination} and \code{threshold}:
 \itemize{
 \item \code{contamination = 0.05} sets the threshold at \code{\link[recipes:prep]{recipes::prep()}} to the
-\code{1 - contamination} quantile of the training scores of the fit, as
-\code{\link[=ecod]{ecod()}} and \code{\link[=copod]{copod()}} do (the training scores of 'PyOD').
-\item \verb{threshold = <score>} fixes the threshold, on the scale of the scores of
-\code{predict(fit, new_data)}.
+\code{1 - contamination} quantile of the scores of the training rows as
+\code{bake()} computes them, so about that share of the training rows is
+removed.
+\item \verb{threshold = <score>} fixes the threshold, on that same scale.
 }
 
 At \code{\link[recipes:bake]{recipes::bake()}}, each row is scored with
@@ -74,19 +74,17 @@ when the recipe is prepared (as returned by \code{bake(new_data = NULL)} or
 \code{\link[recipes:juice]{recipes::juice()}}), and never from new data, so that predictions are made
 for every row. Set \code{skip = FALSE} to filter new data as well.
 
-With \code{contamination}, the share of training rows removed is usually
-smaller than \code{contamination}, and can be much smaller with few rows. The
-threshold comes from the training scores of the fit, where the tail
-probabilities of a training row are \code{count / n}; the rows themselves are
-scored as by \code{bake()}, where they are \code{(count + 1) / (n + 1)}, so each row
-looks slightly less extreme than in the fit. The gap shrinks as the number
-of rows grows and widens with the number of columns, since every column
-adds its share. In simulations with standard normal columns, ECOD with
-\code{contamination = 0.1} removed on average 9.8\% of 1000 rows with one column
-(9.0\% with 10 columns), 9.0\% of 200 rows with one column (7.4\% with 3
-columns, 6.7\% with 10) and only 2.6\% of 50 rows with 10 columns. Use
-\code{threshold} to set the cut-off on the \code{bake()} scale directly, choosing it,
-for example, from the quantiles reported by \code{tidy()}.
+The scores of the training rows are those of
+\code{predict(fit, training_data, reference = "train")}: each training row is
+counted once in the training data and once as the row being scored, so its
+tail probabilities are \code{(count + 1) / (n + 1)}, as for new rows. They are
+therefore a little lower than the training scores of the fit
+(\code{predict(fit)}, those of 'PyOD'), and the step's threshold is not
+\code{fit$threshold}. Taking the threshold on the scale of the scores it is
+compared with makes \code{contamination} the share of training rows removed (up
+to ties and rounding to whole rows), whatever the numbers of rows and
+columns, and gives new rows the same cut-off. The quantiles reported by
+\code{tidy()} are on this scale too, to help choose a \code{threshold}.
 
 Case weights are not used.
 }
@@ -94,8 +92,8 @@ Case weights are not used.
 When you \code{\link[recipes:tidy.recipe]{tidy()}} this step, a tibble is returned
 with columns \code{terms} (the selected columns, or the selectors before
 \code{prep()}), \code{method}, \code{threshold}, \code{q50}, \code{q90}, \code{q95}, \code{q99} (the 50\%,
-90\%, 95\% and 99\% quantiles of the training scores of the fit, type 7, to
-help choose a \code{threshold}) and \code{id}. Before \code{prep()}, \code{threshold} and the
+90\%, 95\% and 99\% quantiles, type 7, of the scores of the training rows as
+\code{bake()} computes them, to help choose a \code{threshold}) and \code{id}. Before \code{prep()}, \code{threshold} and the
 quantiles are \code{NA}.
 }
 

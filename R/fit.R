@@ -323,15 +323,21 @@ oddity_methods <- c("ecod", "copod")
 #'
 #' @param method One of `oddity_methods`.
 #' @param X Matrix or data frame of predictors.
-#' @param contamination Expected proportion of outliers.
+#' @param contamination Expected proportion of outliers, or `NULL` for the
+#'   detectors' default (0.1), which is then left out of the stored call.
 #' @param error_call Call shown in errors.
 #' @return An `oddity_fit`.
 #' @noRd
-oddity_fit_by_name <- function(method, X, contamination = 0.1,
+oddity_fit_by_name <- function(method, X, contamination = NULL,
                                error_call = rlang::caller_env()) {
+  # The stored call shows `contamination` only when the caller set it.
+  call <- if (is.null(contamination)) {
+    rlang::call2(method, quote(x))
+  } else {
+    rlang::call2(method, quote(x), contamination = contamination)
+  }
   oddity_fit_detector(
-    method, X, contamination,
-    call = rlang::call2(method, quote(x), contamination = contamination),
-    error_call = error_call
+    method, X, if (is.null(contamination)) 0.1 else contamination,
+    call = call, error_call = error_call
   )
 }

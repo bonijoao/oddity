@@ -63,7 +63,7 @@
       recipes::prep(rec)
     Condition
       Error in `step_oddity_score()`:
-      Caused by error in `step_oddity_score()`:
+      Caused by error:
       ! The new column name `.oddity_ecod` is already used.
       x The training data already has a column `.oddity_ecod`.
       i Choose another `prefix`, or rename that column.

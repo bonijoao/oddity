@@ -130,9 +130,10 @@ step_oddity_score_new <- function(terms, method, role, trained, prefix, fit,
 
 # Registered in .onLoad() for recipes::prep().
 prep.step_oddity_score <- function(x, training, info = NULL, ...) {
-  call <- rlang::call2("step_oddity_score")
-  check_new_name(score_column(x), training, "the training data", call)
-  fit <- step_fit(x, training, info, call)
+  # recipes reports errors of prep() and bake() as "Error in `step_...()`:
+  # Caused by error: ...", so the inner errors name no call.
+  check_new_name(score_column(x), training, "the training data", call = NULL)
+  fit <- step_fit(x, training, info)
   step_oddity_score_new(
     terms = x$terms,
     method = x$method,
@@ -148,7 +149,7 @@ prep.step_oddity_score <- function(x, training, info = NULL, ...) {
 # Registered in .onLoad() for recipes::bake().
 bake.step_oddity_score <- function(object, new_data, ...) {
   name <- score_column(object)
-  check_new_name(name, new_data, "`new_data`", rlang::call2("step_oddity_score"))
+  check_new_name(name, new_data, "`new_data`", call = NULL)
   new_data[[name]] <- predict(object$fit, new_data, reference = "train")
   new_data
 }
@@ -210,7 +211,7 @@ check_new_name <- function(name, data, what, call) {
 upper_first <- function(x) paste0(toupper(substr(x, 1L, 1L)), substring(x, 2L))
 
 # Fit the step's detector to the selected training columns.
-step_fit <- function(x, training, info, call, contamination = 0.1) {
+step_fit <- function(x, training, info, contamination = NULL, call = NULL) {
   cols <- recipes::recipes_eval_select(x$terms, training, info)
   oddity_fit_by_name(
     x$method, training[cols], contamination = contamination, error_call = call

@@ -59,6 +59,10 @@ s3_register <- function(generic, class, method = NULL) {
   home <- topenv(parent.frame())
 
   register <- function(...) {
+    # A hook left behind by an unloaded oddity must not load it again.
+    if (isNamespace(home) && !isNamespaceLoaded(getNamespaceName(home))) {
+      return(invisible())
+    }
     fun <- method
     if (is.null(fun)) {
       # The namespace of the calling package as it is now: after a reload,

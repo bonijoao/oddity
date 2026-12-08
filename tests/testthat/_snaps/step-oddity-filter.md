@@ -58,3 +58,14 @@
       ! `threshold` must be a single number in (0, Inf).
       x You supplied -1.
 
+---
+
+    Code
+      recipes::prep(rec)
+    Condition
+      Error in `step_oddity_filter()`:
+      Caused by error:
+      ! `x` must contain only numeric columns.
+      x Non-numeric column: `f` <factor>.
+      i Convert categorical and logical columns to numbers first, for example with `recipes::step_dummy()`.
+
