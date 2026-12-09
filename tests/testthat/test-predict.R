@@ -1,13 +1,5 @@
 ref <- readRDS(test_path("fixtures", "pyod-reference.rds"))
 
-make_df <- function() {
-  data.frame(
-    a = c(1.2, 3.4, 2.2, 0.7, 9.9, 2.8, 3.1, 1.9),
-    b = c(10L, 12L, 11L, 10L, 30L, 12L, 9L, 11L),
-    c = c(0.5, -0.3, 0.1, 0.0, 2.2, -1.4, 0.8, 0.3)
-  )
-}
-
 # Scores of the rows of `new` (aligned) with the (count + 1) / (n + 1) tails
 # of the training data and the skewness `skew`.
 plus_one_scores <- function(fit, new, skew) {
@@ -55,7 +47,7 @@ test_that("reference = 'train' scores a row the same alone, in a batch or repeat
 })
 
 test_that("reference = 'train' follows the (count + 1) / (n + 1) formula", {
-  df <- make_df()
+  df <- input_df()
   fit <- ecod(df)
   new <- data.frame(a = c(2, 100, -100), b = c(11, 11, 11), c = c(0, 0, 0))
   X <- oddity_prepare_x(df)
@@ -247,7 +239,7 @@ test_that("an unnamed matrix with the right number of columns is used by positio
 })
 
 test_that("integer and one-column data work", {
-  df <- make_df()
+  df <- input_df()
   fit <- ecod(df)
   new <- data.frame(c = c(0, 1), b = c(11L, 40L), a = c(2L, 3L))
   expect_equal(predict(fit, new), predict(fit, data.frame(a = c(2, 3), b = c(11, 40), c = c(0, 1))))
@@ -285,7 +277,7 @@ test_that("an unnamed matrix with the wrong number of columns is a classed error
 })
 
 test_that("duplicated selected columns are refused", {
-  fit <- ecod(make_df())
+  fit <- ecod(input_df())
   new <- data.frame(a = 1, b = 2, c = 3, a = 4, check.names = FALSE)
   expect_error(predict(fit, new), class = "oddity_error_duplicate_columns")
 })
@@ -293,7 +285,7 @@ test_that("duplicated selected columns are refused", {
 # Formula fits --------------------------------------------------------------------
 
 test_that("formula fits rebuild the columns from the terms", {
-  df <- make_df()
+  df <- input_df()
   fit <- ecod(~ . - a + log(b), df)
   new <- data.frame(extra = c(9, 9), c = c(1, 2), a = c(0, 0), b = c(5, 60))
   direct <- ecod(data.frame(b = df$b, c = df$c, lb = log(df$b)))
@@ -307,7 +299,7 @@ test_that("formula fits rebuild the columns from the terms", {
 })
 
 test_that("formula fits handle non-syntactic names", {
-  df <- make_df()
+  df <- input_df()
   d2 <- data.frame(`my var` = df$a, b = df$b, check.names = FALSE)
   fit <- ecod(~ log(`my var`) + b, d2)
   new <- data.frame(b = c(11, 50), `my var` = c(2, 20), check.names = FALSE)
@@ -316,7 +308,7 @@ test_that("formula fits handle non-syntactic names", {
 })
 
 test_that("formula fits can use objects from the formula environment", {
-  df <- make_df()
+  df <- input_df()
   k <- 10
   fit <- ecod(~ a + I(b - k), df)
   new <- data.frame(a = 2, b = 11)
@@ -325,7 +317,7 @@ test_that("formula fits can use objects from the formula environment", {
 })
 
 test_that("a column of new_data does not shadow a formula constant", {
-  df <- make_df()
+  df <- input_df()
   k <- 10
   fit <- ecod(~ a + I(b - k), df)
   expect_identical(
@@ -336,7 +328,7 @@ test_that("a column of new_data does not shadow a formula constant", {
 
 test_that("formula variables from the data never come from elsewhere", {
   # (a) a global vector named like a missing column, with the right length
-  df <- make_df()
+  df <- input_df()
   fit <- ecod(~ ., df)
   withr_c <- function() {
     assign("c", rnorm(8) * 100, envir = globalenv())
@@ -361,7 +353,7 @@ test_that("formula variables from the data never come from elsewhere", {
 })
 
 test_that("a formula fit given an unnamed matrix asks for column names", {
-  df <- make_df()
+  df <- input_df()
   fit <- ecod(~ a + b, df)
   m <- unname(as.matrix(df[c("a", "b")]))
   expect_error(predict(fit, m), class = "oddity_error_missing_columns")
@@ -371,7 +363,7 @@ test_that("a formula fit given an unnamed matrix asks for column names", {
 })
 
 test_that("formula fits report missing variables", {
-  df <- make_df()
+  df <- input_df()
   fit <- ecod(~ a + log(b), df)
   expect_error(predict(fit, data.frame(a = 1)), class = "oddity_error_missing_columns")
   fit_c <- ecod(~ a + c, df)
@@ -380,7 +372,7 @@ test_that("formula fits report missing variables", {
 })
 
 test_that("formula fits validate the rebuilt columns", {
-  df <- make_df()
+  df <- input_df()
   fit <- ecod(~ a + log(b), df)
   expect_error(
     predict(fit, data.frame(a = 1, b = NA_real_)),
@@ -397,7 +389,7 @@ test_that("formula fits validate the rebuilt columns", {
 # Errors -----------------------------------------------------------------------------
 
 test_that("type and reference are validated", {
-  fit <- ecod(make_df())
+  fit <- ecod(input_df())
   expect_error(predict(fit, type = "prob"), class = "oddity_error_bad_choice")
   expect_error(predict(fit, type = "raw"), class = "oddity_error_bad_choice")
   expect_error(predict(fit, type = NA_character_), class = "oddity_error_na_argument")
@@ -405,15 +397,15 @@ test_that("type and reference are validated", {
   expect_error(predict(fit, type = c("class", "score")), class = "oddity_error_bad_length")
   expect_error(predict(fit, reference = "pyod"), class = "oddity_error_bad_choice")
   expect_error(predict(fit, reference = "fit"), class = "oddity_error_bad_choice")
-  expect_error(predict(fit, make_df(), reference = "fit"), class = "oddity_error_bad_choice")
+  expect_error(predict(fit, input_df(), reference = "fit"), class = "oddity_error_bad_choice")
   expect_error(predict(fit, reference = NULL), class = "oddity_error_bad_type")
   expect_snapshot(predict(fit, type = "prob"), error = TRUE)
   expect_snapshot(predict(fit, reference = "pyod"), error = TRUE)
 })
 
 test_that("bad new_data is a classed error", {
-  fit <- ecod(make_df())
-  df <- make_df()
+  fit <- ecod(input_df())
+  df <- input_df()
   df_na <- df
   df_na$b[2] <- NA
   expect_error(predict(fit, df_na), class = "oddity_error_missing_values")
@@ -435,18 +427,50 @@ test_that("bad new_data is a classed error", {
 })
 
 test_that("unknown arguments are refused", {
-  fit <- ecod(make_df())
-  expect_error(predict(fit, newdata = make_df()), class = "oddity_error_unused_arguments")
-  expect_error(predict(fit, make_df(), "score", "train", 1), class = "oddity_error_unused_arguments")
+  fit <- ecod(input_df())
+  expect_error(predict(fit, newdata = input_df()), class = "oddity_error_unused_arguments")
+  expect_error(predict(fit, input_df(), "score", "train", 1), class = "oddity_error_unused_arguments")
 })
 
 test_that("predict() returns plain vectors", {
-  fit <- ecod(make_df())
-  new <- make_df()
+  fit <- ecod(input_df())
+  new <- input_df()
   rownames(new) <- letters[1:8]
   s <- predict(fit, new)
   expect_type(s, "double")
   expect_null(names(s))
   expect_length(predict(fit, new[0, ]), 0L)
   expect_length(predict(fit, new[0, ], type = "class"), 0L)
+})
+
+test_that("reference = 'train' keeps the training tail when PyOD's skewness flips", {
+  # A left-skewed column; a new row far to the right turns the skewness of
+  # the union positive. The tail probabilities agree (1 / (n + 1) on the
+  # right), but "train" keeps the left tail of the training data while
+  # "train+new" (PyOD) uses the right one.
+  X <- cbind(a = c(-20, -9, -6, -4, -3, -2, -1.5, -1, -0.5, 0,
+                   0.2, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1))
+  n <- nrow(X)
+  row <- cbind(a = 50)
+  fit <- copod(X)
+  expect_lt(fit$state$skewness[["a"]], 0)
+  expect_gt(oddity_skew(rbind(X, row))[["a"]], 0)
+  expect_identical(tidy(fit)$tail, "left")
+  expect_equal(predict(fit, row), log(n + 1) / 2)
+  expect_equal(predict(fit, row, reference = "train+new"), log(n + 1))
+})
+
+test_that("a new value in a constant training column contributes log(n + 1)", {
+  df <- input_df()
+  n <- nrow(df)
+  row <- df[c(2, 5), ]
+  for (fun in list(ecod, copod)) {
+    fit <- suppressWarnings(fun(cbind(df, k = 1)))
+    same <- predict(fit, cbind(row, k = 1))
+    # The value seen in training contributes 0 ...
+    expect_equal(same, predict(fun(df), row))
+    # ... and any other value the largest possible amount, from both tails.
+    expect_equal(predict(fit, cbind(row, k = 2)), same + log(n + 1))
+    expect_equal(predict(fit, cbind(row, k = -3)), same + log(n + 1))
+  }
 })

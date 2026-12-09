@@ -25,7 +25,10 @@
 #' 'PyOD' the two differ only in that line, so they usually rank rows alike.
 #'
 #' Constant columns raise a warning of class `oddity_warning_constant_column`
-#' and contribute 0 to every training score.
+#' and contribute 0 to every training score. In new data, a different value in
+#' such a column contributes `log(n + 1)`, the largest possible amount (`n` is
+#' the number of training rows), since the value was never seen in training;
+#' the training value contributes 0.
 #'
 #' @inheritParams ecod
 #'

@@ -14,9 +14,11 @@
 #' training data only: its tail probabilities in each column are
 #' `(count + 1) / (n + 1)`, where `count` is the number of training values at
 #' or beyond it and `n` the number of training rows, and the tail chosen for
-#' each column follows the skewness of the training data. This is the score
-#' 'PyOD' would give the row if it were scored in a batch of size 1, and it is
-#' analogous to a conformal p-value. A row gets the same score alone, in a
+#' each column follows the skewness of the training data. These are the tail
+#' probabilities 'PyOD' would compute for the row scored on its own, except
+#' that the skewness, and so the tail used, stays that of the training data
+#' (adding a single extreme row can flip the sign of the skewness 'PyOD'
+#' recomputes). The score is analogous to a conformal p-value. A row gets the same score alone, in a
 #' batch or repeated, so the scores of different batches are comparable.
 #'
 #' Because the method is rank-based, scores saturate outside the training
@@ -30,7 +32,7 @@
 #'
 #' With `reference = "train+new"`, the empirical distributions and the
 #' skewness are recomputed on the training rows plus all rows of `new_data`,
-#' which reproduces 'PyOD''s `decision_function()`. The score of a row then
+#' which reproduces the `decision_function()` of 'PyOD'. The score of a row then
 #' depends on the other rows of the batch.
 #'
 #' Labels compare each score with `object$threshold`, the

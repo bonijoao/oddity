@@ -213,6 +213,10 @@ warn_constant_columns <- function(X, arg, call) {
         "%s 0 to every training score.",
         plural(length(cols), "It contributes", "They contribute")
       ),
+      i = sprintf(
+        "In new data, a different value in %s contributes log(n + 1), the largest possible amount.",
+        plural(length(cols), "this column", "these columns")
+      ),
       call = call
     )
   }

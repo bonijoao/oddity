@@ -80,7 +80,10 @@ COPOD and \code{\link[=ecod]{ecod()}} share all of this except the per-column co
 'PyOD' the two differ only in that line, so they usually rank rows alike.
 
 Constant columns raise a warning of class \code{oddity_warning_constant_column}
-and contribute 0 to every training score.
+and contribute 0 to every training score. In new data, a different value in
+such a column contributes \code{log(n + 1)}, the largest possible amount (\code{n} is
+the number of training rows), since the value was never seen in training;
+the training value contributes 0.
 }
 \examples{
 fit <- copod(iris[1:4])

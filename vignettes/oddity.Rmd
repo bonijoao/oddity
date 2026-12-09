@@ -29,9 +29,9 @@ below it (the left tail probability) and at or above it (the right tail
 probability). A value deep in a tail has a tiny tail probability, and its
 negative logarithm is large. The skewness of the variable says in which tail
 outliers are expected: the left one for negative skewness, the right one for
-positive, and both when it is zero. Each variable then contributes a measure of how extreme the value
-is, and the outlier score of a row is the sum of these contributions over the
-variables. Higher scores are more outlying.
+positive, and both when it is zero. Each variable then contributes a measure
+of how extreme the value is, and the outlier score of a row is the sum of these
+contributions over the variables. Higher scores are more outlying.
 
 ECOD and COPOD differ only in how the left, right and skewness-guided tail
 measures of a variable are combined into its contribution, so they usually
@@ -150,7 +150,9 @@ cor(predict(fit), predict(fit_copod), method = "spearman")
 compared with the training data only. Its tail probability in a variable is
 `(count + 1) / (n + 1)`, where `count` is the number of training values at or
 beyond it and `n` the number of training rows: the `+ 1` counts the row
-itself, as if it had arrived alone. A row therefore gets the same score
+itself, as if it had arrived alone. Unlike PyOD scoring that single row, the
+skewness, and so the tail used for each variable, stays that of the training
+data: one extreme new row cannot flip it. A row therefore gets the same score
 whether it is scored alone, in a batch or repeated, so the scores of
 different batches are comparable. This is what a preprocessing step needs,
 and the recipes steps of the package use it.

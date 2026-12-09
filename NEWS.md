@@ -13,8 +13,8 @@ First version (development).
   (`type = "class"`, a factor with `"outlier"` as its first level, ready for
   'yardstick'). For new data, `reference = "train"` (the default) compares
   each row with the training data only, so a row gets the same score in any
-  batch; `reference = "train+new"` reproduces 'PyOD''s
-  `decision_function()`.
+  batch; `reference = "train+new"` reproduces the
+  `decision_function()` of 'PyOD'.
 
 * `augment()` adds `.score` and `.outlier` columns to new data, `tidy()`
   reports the skewness of each training column and the tail it uses, and

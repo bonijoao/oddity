@@ -74,6 +74,7 @@
       Warning in `ecod()`:
       Column `k` in `x` is constant.
       i It contributes 0 to every training score.
+      i In new data, a different value in this column contributes log(n + 1), the largest possible amount.
 
 # formula term errors are informative
 
