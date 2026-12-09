@@ -35,6 +35,7 @@ articles:
     navbar: ~
     contents:
       - oddity
+      - recipes
 
 reference:
   - title: Package

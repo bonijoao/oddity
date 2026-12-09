@@ -1,0 +1,240 @@
+---
+title: "Outlier scores and filtering with recipes"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Outlier scores and filtering with recipes}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+has_recipes <- requireNamespace("recipes", quietly = TRUE)
+has_workflows <- has_recipes &&
+  requireNamespace("workflows", quietly = TRUE) &&
+  requireNamespace("parsnip", quietly = TRUE)
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  eval = has_recipes
+)
+```
+
+**oddity** provides two [recipes](https://recipes.tidymodels.org/) steps:
+
+* `step_oddity_score()` adds the outlier score of each row as a new column,
+  which a model can use as a predictor;
+* `step_oddity_filter()` removes the outlying rows of the training data.
+
+Both fit ECOD (the default) or COPOD to the selected columns when the recipe
+is prepared, and score rows against that fit when it is baked. This vignette
+assumes you know the basics of the package, covered in
+[`vignette("oddity")`](oddity.html), and of recipes.
+
+The code needs the recipes package and, for the workflow examples, workflows
+and parsnip. If they are not installed, the code below is shown but not run.
+
+## Data
+
+We simulate a regression problem: three predictors and an outcome that
+depends linearly on them. Six of the 300 training rows have values far from
+the bulk in all three predictors, and an outcome that does not follow the
+linear relation.
+
+```{r data, message = FALSE}
+library(oddity)
+library(recipes)
+
+set.seed(1)
+make_data <- function(n) {
+  x1 <- rnorm(n)
+  x2 <- rnorm(n)
+  x3 <- runif(n)
+  data.frame(x1, x2, x3, y = 1 + 2 * x1 - x2 + x3 + rnorm(n, sd = 0.5))
+}
+train <- make_data(300)
+odd <- 295:300
+train$x1[odd] <- rnorm(6, mean = 4, sd = 0.5)
+train$x2[odd] <- rnorm(6, mean = -4, sd = 0.5)
+train$x3[odd] <- runif(6, 1.2, 1.5)
+train$y[odd] <- rnorm(6, mean = -10)
+test <- make_data(50)
+```
+
+## An outlier score as a feature
+
+`step_oddity_score()` takes the columns to score with the usual recipes
+selectors. Here the detector sees the three predictors, and the new column
+gets the role `"predictor"`.
+
+```{r score-recipe}
+rec_score <- recipe(y ~ ., data = train) |>
+  step_oddity_score(all_numeric_predictors())
+rec_score
+```
+
+After `prep()`, `bake()` returns the data plus the score, in a column named
+after the method, `.oddity_ecod`. Higher scores are more
+outlying.
+
+```{r score-bake}
+prepped_score <- prep(rec_score)
+baked <- bake(prepped_score, new_data = NULL)
+head(baked)
+```
+
+The planted rows have the highest scores of the training data:
+
+```{r score-rank}
+top <- head(order(baked$.oddity_ecod, decreasing = TRUE), length(odd))
+top
+setequal(top, odd)
+```
+
+Inside a workflow, the step is prepared on the training data when the
+workflow is fitted, and applied to new data when it predicts. The score then
+enters the linear model like any other predictor.
+
+```{r score-workflow, eval = has_workflows}
+library(workflows)
+library(parsnip)
+
+wf_score <- workflow(rec_score, linear_reg())
+fit_score <- fit(wf_score, data = train)
+coef(extract_fit_engine(fit_score))
+predict(fit_score, new_data = head(test))
+```
+
+Whether the score helps a model depends on the problem. Here it does not
+rescue the linear model: one linear term in the score cannot absorb the
+planted rows, and the coefficients of `x1`, `x2` and `x3` stay far from those
+of the simulation, `2`, `-1` and `1`. Removing the planted rows from the
+training data, as in the next section, works better for this model.
+
+## Removing outlying training rows
+
+`step_oddity_filter()` fits the detector to the selected columns and removes
+the rows whose score is above a threshold. With `contamination`, the
+threshold is the `1 - contamination` quantile of the scores of the training
+rows, so about that share of the training rows is removed.
+
+```{r filter-recipe}
+rec_filter <- recipe(y ~ ., data = train) |>
+  step_oddity_filter(all_numeric_predictors(), contamination = 0.05)
+prepped_filter <- prep(rec_filter)
+prepped_filter
+```
+
+The training data as returned by `bake(new_data = NULL)`, or
+`juice()`, has lost the outlying rows:
+
+```{r filter-train}
+filtered <- bake(prepped_filter, new_data = NULL)
+nrow(train)
+nrow(filtered)
+1 - nrow(filtered) / nrow(train)
+```
+
+Which rows were removed? The values of `x1` are all distinct, so they
+identify the rows. All the planted ones are among the removed rows:
+
+```{r filter-which}
+removed <- which(!train$x1 %in% filtered$x1)
+removed
+all(odd %in% removed)
+```
+
+The step has `skip = TRUE` by default, so it is skipped when new data is
+baked: every row of new data is kept, and a model gets a prediction for each
+one.
+
+```{r filter-new}
+nrow(test)
+nrow(bake(prepped_filter, new_data = test))
+```
+
+The same holds inside a workflow. The model is fitted to the filtered
+training rows, and `predict()` returns one prediction per row of new data.
+
+```{r filter-workflow, eval = has_workflows}
+fit_filter <- fit(workflow(rec_filter, linear_reg()), data = train)
+coef(extract_fit_engine(fit_filter))
+nrow(predict(fit_filter, new_data = test))
+```
+
+The coefficients are now close to those of the simulation, `1`, `2`, `-1`
+and `1`. Set `skip = FALSE` only if new data should be filtered too, for
+instance to screen incoming data rather than to make predictions.
+
+## Choosing a threshold
+
+`contamination` is the simplest way to set the cut-off, but you may prefer a
+fixed score. `tidy()` of the prepared step reports the threshold it uses and
+the 50%, 90%, 95% and 99% quantiles (`q50` to `q99`) of the training scores,
+on the scale the step compares with the threshold.
+
+```{r filter-tidy}
+filter_info <- tidy(prepped_filter, number = 1)
+filter_info
+```
+
+There is one row per selected column, all with the same values. The `q95`
+column matches the threshold of `contamination = 0.05`. To remove only the
+most extreme rows, pass a higher quantile, such as `q99`, as `threshold`:
+
+```{r filter-threshold}
+cutoff <- filter_info$q99[1]
+rec_strict <- recipe(y ~ ., data = train) |>
+  step_oddity_filter(all_numeric_predictors(), threshold = cutoff)
+nrow(bake(prep(rec_strict), new_data = NULL))
+```
+
+This removes about 1% of the training rows, the most extreme ones. A fixed
+threshold is a number on the score scale of this detector and these
+columns. Scores grow with the number of columns, since each column adds its
+contribution, so read the quantiles again when the selected columns change.
+
+## Why baked scores are comparable across batches
+
+When the steps bake data, each row is scored with
+`predict(fit, new_data, reference = "train")`: it is compared with the
+training data only. Its tail probability in a column is
+`(count + 1) / (n + 1)`, where `count` is the number of training values at or
+beyond it and `n` the number of training rows, as if the row had arrived
+alone. A row therefore gets the same score in any batch.
+
+```{r reference}
+all_rows <- bake(prepped_score, new_data = test)$.oddity_ecod
+three_rows <- bake(prepped_score, new_data = test[1:3, ])$.oddity_ecod
+all.equal(all_rows[1:3], three_rows)
+```
+
+This makes the score a deterministic function of the row, which is what a
+preprocessing step needs: the feature a model sees for a row does not depend
+on what else is in the batch, and the filter removes a row or keeps it
+whatever its neighbours. With `reference = "train+new"`, as in PyOD's
+`decision_function()`, the scores of a batch would depend on all of its rows.
+
+The training rows are scored in the same way, so their baked scores are a
+little lower than the training scores of the fitted detector, `predict(fit)`,
+which match PyOD: in the recipe, each training row is counted once in the
+training data and once as the row being scored. Training rows and new rows
+are then on the same scale. This is why the threshold of
+`step_oddity_filter()` is computed from these baked scores and is not
+`fit$threshold`.
+
+```{r train-scale}
+fit <- ecod(train[c("x1", "x2", "x3")])
+head(predict(fit))
+head(baked$.oddity_ecod)
+```
+
+## References
+
+Li, Z., Zhao, Y., Botta, N., Ionescu, C. and Hu, X. (2020). COPOD:
+Copula-based outlier detection. In *2020 IEEE International Conference on Data
+Mining (ICDM)*, 1118--1123. <https://doi.org/10.1109/ICDM50108.2020.00135>
+
+Li, Z., Zhao, Y., Hu, X., Botta, N., Ionescu, C. and Chen, G. H. (2022). ECOD:
+Unsupervised outlier detection using empirical cumulative distribution
+functions. *IEEE Transactions on Knowledge and Data Engineering*.
+<https://doi.org/10.1109/TKDE.2022.3159580>
