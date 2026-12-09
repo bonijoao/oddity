@@ -72,3 +72,9 @@ Score or filter outliers inside a ‘recipes’ preprocessing pipeline.
 - [`step_oddity_filter()`](https://bonijoao.github.io/oddity/reference/step_oddity_filter.md)
   : Outlier filter step
 
+# Articles
+
+### Articles
+
+- [Getting started with
+  oddity](https://bonijoao.github.io/oddity/articles/oddity.md):
