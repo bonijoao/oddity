@@ -110,6 +110,12 @@ makes its tail probabilities `(count + 1) / (n + 1)` instead of
 `count / n`. This keeps the training rows and new rows on the same
 scale.
 
+An empty selection makes the step a no-op:
+[`bake()`](https://recipes.tidymodels.org/reference/bake.html) returns
+the data unchanged and
+[`tidy()`](https://generics.r-lib.org/reference/tidy.html) gives zero
+rows.
+
 Case weights are not used.
 
 ## Tidying

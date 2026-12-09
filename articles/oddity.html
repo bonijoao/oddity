@@ -225,10 +225,12 @@ training data only. Its tail probability in a variable is
 <code>(count + 1) / (n + 1)</code>, where <code>count</code> is the
 number of training values at or beyond it and <code>n</code> the number
 of training rows: the <code>+ 1</code> counts the row itself, as if it
-had arrived alone. A row therefore gets the same score whether it is
-scored alone, in a batch or repeated, so the scores of different batches
-are comparable. This is what a preprocessing step needs, and the recipes
-steps of the package use it.</p>
+had arrived alone. Unlike PyOD scoring that single row, the skewness,
+and so the tail used for each variable, stays that of the training data:
+one extreme new row cannot flip it. A row therefore gets the same score
+whether it is scored alone, in a batch or repeated, so the scores of
+different batches are comparable. This is what a preprocessing step
+needs, and the recipes steps of the package use it.</p>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">new</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>x1 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">3</span>, <span class="fl">6</span>, <span class="fl">60</span><span class="op">)</span>, x2 <span class="op">=</span> <span class="fl">0</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">fit</span>, <span class="va">new</span><span class="op">)</span></span>

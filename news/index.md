@@ -17,7 +17,8 @@ First version (development).
   `"outlier"` as its first level, ready for ‘yardstick’). For new data,
   `reference = "train"` (the default) compares each row with the
   training data only, so a row gets the same score in any batch;
-  `reference = "train+new"` reproduces ‘PyOD’’s `decision_function()`.
+  `reference = "train+new"` reproduces the `decision_function()` of
+  ‘PyOD’.
 
 - [`augment()`](https://generics.r-lib.org/reference/augment.html) adds
   `.score` and `.outlier` columns to new data,

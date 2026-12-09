@@ -271,7 +271,9 @@ When the steps bake data, each row is scored with
 training data only. Its tail probability in a column is
 `(count + 1) / (n + 1)`, where `count` is the number of training values
 at or beyond it and `n` the number of training rows, as if the row had
-arrived alone. A row therefore gets the same score in any batch.
+arrived alone; unlike PyOD scoring that single row, the skewness, and so
+the tail used for each column, stays that of the training data. A row
+therefore gets the same score in any batch.
 
 ``` r
 

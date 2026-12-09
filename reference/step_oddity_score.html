@@ -143,6 +143,8 @@ training rows are not the training scores of the fit (those of 'PyOD',
 data and once as the row being scored, which makes its tail probabilities
 <code>(count + 1) / (n + 1)</code> instead of <code>count / n</code>. This keeps the training
 rows and new rows on the same scale.</p>
+<p>An empty selection makes the step a no-op: <code><a href="https://recipes.tidymodels.org/reference/bake.html" class="external-link">bake()</a></code> returns the data
+unchanged and <code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code> gives zero rows.</p>
 <p>Case weights are not used.</p>
     </div>
     <div class="section level2">

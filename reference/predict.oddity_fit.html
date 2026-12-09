@@ -103,9 +103,11 @@ extra arguments.</p>
 training data only: its tail probabilities in each column are
 <code>(count + 1) / (n + 1)</code>, where <code>count</code> is the number of training values at
 or beyond it and <code>n</code> the number of training rows, and the tail chosen for
-each column follows the skewness of the training data. This is the score
-'PyOD' would give the row if it were scored in a batch of size 1, and it is
-analogous to a conformal p-value. A row gets the same score alone, in a
+each column follows the skewness of the training data. These are the tail
+probabilities 'PyOD' would compute for the row scored on its own, except
+that the skewness, and so the tail used, stays that of the training data
+(adding a single extreme row can flip the sign of the skewness 'PyOD'
+recomputes). The score is analogous to a conformal p-value. A row gets the same score alone, in a
 batch or repeated, so the scores of different batches are comparable.</p>
 <p>Because the method is rank-based, scores saturate outside the training
 range: every value below the training minimum of a column gets the same
@@ -116,7 +118,7 @@ above the maximum). Scores therefore stay finite.</p>
 row is counted twice, once in the training data and once as the new row.</p>
 <p>With <code>reference = "train+new"</code>, the empirical distributions and the
 skewness are recomputed on the training rows plus all rows of <code>new_data</code>,
-which reproduces 'PyOD”s <code>decision_function()</code>. The score of a row then
+which reproduces the <code>decision_function()</code> of 'PyOD'. The score of a row then
 depends on the other rows of the batch.</p>
 <p>Labels compare each score with <code>object$threshold</code>, the
 <code>1 - contamination</code> quantile of the training scores: a row is an

@@ -150,6 +150,8 @@ compared with makes <code>contamination</code> the share of training rows remove
 to ties and rounding to whole rows), whatever the numbers of rows and
 columns, and gives new rows the same cut-off. The quantiles reported by
 <code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code> are on this scale too, to help choose a <code>threshold</code>.</p>
+<p>An empty selection makes the step a no-op: <code><a href="https://recipes.tidymodels.org/reference/bake.html" class="external-link">bake()</a></code> returns the data
+unchanged and <code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code> gives zero rows.</p>
 <p>Case weights are not used.</p>
     </div>
     <div class="section level2">

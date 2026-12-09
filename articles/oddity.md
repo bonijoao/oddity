@@ -180,10 +180,13 @@ default (`reference = "train"`) each new row is compared with the
 training data only. Its tail probability in a variable is
 `(count + 1) / (n + 1)`, where `count` is the number of training values
 at or beyond it and `n` the number of training rows: the `+ 1` counts
-the row itself, as if it had arrived alone. A row therefore gets the
-same score whether it is scored alone, in a batch or repeated, so the
-scores of different batches are comparable. This is what a preprocessing
-step needs, and the recipes steps of the package use it.
+the row itself, as if it had arrived alone. Unlike PyOD scoring that
+single row, the skewness, and so the tail used for each variable, stays
+that of the training data: one extreme new row cannot flip it. A row
+therefore gets the same score whether it is scored alone, in a batch or
+repeated, so the scores of different batches are comparable. This is
+what a preprocessing step needs, and the recipes steps of the package
+use it.
 
 ``` r
 

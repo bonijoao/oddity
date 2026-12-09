@@ -115,6 +115,12 @@ and columns, and gives new rows the same cut-off. The quantiles reported
 by [`tidy()`](https://generics.r-lib.org/reference/tidy.html) are on
 this scale too, to help choose a `threshold`.
 
+An empty selection makes the step a no-op:
+[`bake()`](https://recipes.tidymodels.org/reference/bake.html) returns
+the data unchanged and
+[`tidy()`](https://generics.r-lib.org/reference/tidy.html) gives zero
+rows.
+
 Case weights are not used.
 
 ## Tidying

@@ -302,8 +302,10 @@ columns change.</p>
 with the training data only. Its tail probability in a column is
 <code>(count + 1) / (n + 1)</code>, where <code>count</code> is the
 number of training values at or beyond it and <code>n</code> the number
-of training rows, as if the row had arrived alone. A row therefore gets
-the same score in any batch.</p>
+of training rows, as if the row had arrived alone; unlike PyOD scoring
+that single row, the skewness, and so the tail used for each column,
+stays that of the training data. A row therefore gets the same score in
+any batch.</p>
 <div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">all_rows</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://recipes.tidymodels.org/reference/bake.html" class="external-link">bake</a></span><span class="op">(</span><span class="va">prepped_score</span>, new_data <span class="op">=</span> <span class="va">test</span><span class="op">)</span><span class="op">$</span><span class="va">.oddity_ecod</span></span>
 <span><span class="va">three_rows</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://recipes.tidymodels.org/reference/bake.html" class="external-link">bake</a></span><span class="op">(</span><span class="va">prepped_score</span>, new_data <span class="op">=</span> <span class="va">test</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">3</span>, <span class="op">]</span><span class="op">)</span><span class="op">$</span><span class="va">.oddity_ecod</span></span>
