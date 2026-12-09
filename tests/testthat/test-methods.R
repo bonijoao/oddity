@@ -87,3 +87,10 @@ test_that("augment .outlier equals predict class; ties are inliers", {
     sum(predict(fit, type = "class") == "outlier")
   )
 })
+
+test_that("augment refuses reserved column names of a matrix", {
+  m <- as.matrix(method_data())
+  fit <- ecod(m)
+  expect_error(augment(fit, cbind(m, .score = 1)), class = "oddity_error_reserved_names")
+  expect_error(augment(fit, cbind(m, .outlier = 1)), class = "oddity_error_reserved_names")
+})

@@ -39,7 +39,8 @@ augment.oddity_fit <- function(x, new_data, ...) {
       call = rlang::current_env()
     )
   }
-  reserved <- intersect(c(".score", ".outlier"), names(new_data))
+  nms <- if (is.data.frame(new_data)) names(new_data) else colnames(new_data)
+  reserved <- intersect(c(".score", ".outlier"), nms)
   if (length(reserved) > 0L) {
     oddity_abort(
       "`new_data` must not have columns named `.score` or `.outlier`.",
