@@ -13,10 +13,10 @@ values lies at or below it (the left tail probability) and at or above
 it (the right tail probability). A value deep in a tail has a tiny tail
 probability, and its negative logarithm is large. The skewness of the
 variable says in which tail outliers are expected: the left one for
-negative skewness, the right one for positive. Each variable then
-contributes a measure of how extreme the value is, and the outlier score
-of a row is the sum of these contributions over the variables. Higher
-scores are more outlying.
+negative skewness, the right one for positive, and both when it is zero.
+Each variable then contributes a measure of how extreme the value is,
+and the outlier score of a row is the sum of these contributions over
+the variables. Higher scores are more outlying.
 
 ECOD and COPOD differ only in how the left, right and skewness-guided
 tail measures of a variable are combined into its contribution, so they
@@ -83,8 +83,8 @@ circled.](oddity_files/figure-html/plot-data-1.png)
 Most planted outliers are caught. ECOD looks at each variable on its own
 and adds up the contributions, so a point that is fairly extreme in both
 variables can outscore one that is far out in a single variable: the
-planted outliers that are missed lie close to an axis, and a few inliers
-out in a diagonal direction are flagged instead.
+planted outliers that are missed are extreme mainly in one variable, and
+a few inliers out in a diagonal direction are flagged instead.
 
 ## Scores, threshold and `contamination`
 
@@ -226,7 +226,7 @@ head(predict(fit, sim))
 
 [`augment()`](https://generics.r-lib.org/reference/augment.html) returns
 new data with the score (`.score`) and the label (`.outlier`) of every
-row, scored in the second way:
+row, scored with `reference = "train"`, like `predict(fit, sim)` above:
 
 ``` r
 
