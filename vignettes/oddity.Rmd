@@ -1,0 +1,245 @@
+---
+title: "Getting started with oddity"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Getting started with oddity}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  fig.width = 7,
+  fig.height = 4
+)
+```
+
+## Outlier detection without tuning
+
+**oddity** implements two unsupervised outlier detectors for tabular data,
+ECOD (*Li et al., 2022*) and COPOD (*Li et al., 2020*), in plain R. Neither
+has a tuning parameter: no number of neighbours, no bandwidth, no number of
+trees. Both rest on one simple idea.
+
+Take one variable at a time. Its empirical cumulative distribution function
+(ECDF) says, for any value, what proportion of the training values lies at or
+below it (the left tail probability) and at or above it (the right tail
+probability). A value deep in a tail has a tiny tail probability, and its
+negative logarithm is large. The skewness of the variable says in which tail
+outliers are expected: the left one for negative skewness, the right one for
+positive. Each variable then contributes a measure of how extreme the value
+is, and the outlier score of a row is the sum of these contributions over the
+variables. Higher scores are more outlying.
+
+ECOD and COPOD differ only in how the left, right and skewness-guided tail
+measures of a variable are combined into its contribution, so they usually
+rank rows alike. Their scores, thresholds and labels reproduce those of the
+Python library PyOD.
+
+## A first fit
+
+We simulate 300 points in two dimensions: 285 from a standard normal
+distribution and 15 planted outliers on a ring far from the centre.
+
+```{r simulate}
+library(oddity)
+
+set.seed(2026)
+n_in <- 285
+n_out <- 15
+angle <- runif(n_out, 0, 2 * pi)
+radius <- runif(n_out, 3.5, 5)
+sim <- data.frame(
+  x1 = c(rnorm(n_in), radius * cos(angle)),
+  x2 = c(rnorm(n_in), radius * sin(angle))
+)
+truth <- factor(rep(c("inlier", "outlier"), c(n_in, n_out)),
+                levels = c("outlier", "inlier"))
+```
+
+`ecod()` takes a numeric matrix, a data frame or a formula. We expect about
+5% of outliers, so we say so with `contamination`.
+
+```{r fit}
+fit <- ecod(~ x1 + x2, data = sim, contamination = 0.05)
+fit
+```
+
+`predict()` without new data returns the score of every training row, and
+with `type = "class"` its label.
+
+```{r plot-data, fig.height = 5, fig.alt = "Scatter plot of the simulated data. Points labelled as outliers are drawn in red, inliers in grey, and the planted outliers are circled."}
+label <- predict(fit, type = "class")
+cols <- ifelse(label == "outlier", "firebrick", "grey60")
+plot(sim$x1, sim$x2, pch = 19, col = cols, asp = 1,
+     xlab = "x1", ylab = "x2", main = "ECOD labels")
+points(sim$x1[truth == "outlier"], sim$x2[truth == "outlier"], cex = 1.8)
+legend("topleft", c("labelled outlier", "labelled inlier", "planted outlier"),
+       pch = c(19, 19, 1), col = c("firebrick", "grey60", "black"),
+       pt.cex = c(1, 1, 1.8), bty = "n")
+```
+
+Most planted outliers are caught. ECOD looks at each variable on its own and
+adds up the contributions, so a point that is fairly extreme in both
+variables can outscore one that is far out in a single variable: the planted
+outliers that are missed lie close to an axis, and a few inliers out in a
+diagonal direction are flagged instead.
+
+## Scores, threshold and `contamination`
+
+The score does not depend on `contamination`. That argument only sets the
+threshold: the `1 - contamination` quantile of the training scores. A row is
+labelled `"outlier"` when its score is strictly above it, so about a
+`contamination` share of the training rows ends up as outliers.
+
+```{r scores, fig.alt = "Histogram of the training scores, with a dashed vertical line at the threshold; a small group of scores lies to its right."}
+hist(predict(fit), breaks = 40, col = "grey80", border = "white",
+     xlab = "ECOD score", main = "Training scores")
+abline(v = fit$threshold, lty = 2, col = "firebrick", lwd = 2)
+```
+
+```{r labels}
+table(predict(fit, type = "class"))
+```
+
+Choosing `contamination` is choosing how many rows you want to look at, not
+fitting a model: changing it moves the dashed line and leaves the scores
+alone.
+
+```{r contamination}
+fit_10 <- ecod(~ x1 + x2, data = sim, contamination = 0.1)
+fit_10$threshold
+identical(predict(fit_10), predict(fit))
+table(predict(fit_10, type = "class"))
+```
+
+It must lie in (0, 0.5]. Use your best guess of the outlier rate, or the
+number of cases you can afford to inspect. When no labels are needed at all,
+rank the rows by score and work down the list.
+
+## Which tail each variable uses
+
+`tidy()` lists the skewness of each training variable and the tail that the
+detector uses for it.
+
+```{r tidy}
+tidy(fit)
+```
+
+Both variables are nearly symmetric here, so their skewness is small and its
+sign, and with it the tail, owes much to chance. The tail matters differently
+for the two detectors. In ECOD, a variable contributes the largest of its
+left, right and skewness-guided tail measures, so a value far out in either
+tail is caught. In COPOD, it contributes the larger of the skewness-guided
+measure and the average of the left and right measures, so a value far out in
+the tail opposite to the skewness counts only about half as much.
+
+COPOD is used in the same way:
+
+```{r copod}
+fit_copod <- copod(~ x1 + x2, data = sim, contamination = 0.05)
+fit_copod
+cor(predict(fit), predict(fit_copod), method = "spearman")
+```
+
+## Scoring new data
+
+`predict()` scores new rows. By default (`reference = "train"`) each new row is
+compared with the training data only. Its tail probability in a variable is
+`(count + 1) / (n + 1)`, where `count` is the number of training values at or
+beyond it and `n` the number of training rows: the `+ 1` counts the row
+itself, as if it had arrived alone. A row therefore gets the same score
+whether it is scored alone, in a batch or repeated, so the scores of
+different batches are comparable. This is what a preprocessing step needs,
+and the recipes steps of the package use it.
+
+```{r predict-new}
+new <- data.frame(x1 = c(0, 3, 6, 60), x2 = 0)
+predict(fit, new)
+predict(fit, new[4:1, ])
+```
+
+The last two rows get the same score. The method is rank-based, so any value
+beyond the training range of a variable gets the smallest possible tail
+probability, `1 / (n + 1)`, however far out it lies: scores stop growing
+outside the training range, and stay finite.
+
+With `reference = "train+new"`, the ECDFs and the skewness are recomputed on
+the training rows plus all new rows, which is what PyOD's
+`decision_function()` does. The score of a row then depends on the other rows
+in the batch.
+
+```{r predict-batch}
+predict(fit, new, reference = "train+new")
+```
+
+One consequence of the default is worth seeing. `predict(fit)` returns the
+training scores, which are the ones that match PyOD. Passing the training data
+as new data gives slightly different values, because each training row is
+then counted twice: once in the training data and once as the new row.
+
+```{r predict-train}
+head(predict(fit))
+head(predict(fit, sim))
+```
+
+`augment()` returns new data with the score (`.score`) and the label
+(`.outlier`) of every row, scored in the second way:
+
+```{r augment}
+augment(fit, new)
+```
+
+## Evaluation with yardstick
+
+When the true labels are known, as in a simulation, the labels can be checked
+with [yardstick](https://yardstick.tidymodels.org/). The labels are a factor
+with levels `c("outlier", "inlier")`. `"outlier"` comes first, and yardstick
+treats the first level as the event by default, so its metrics need no extra
+arguments.
+
+```{r yardstick, eval = requireNamespace("yardstick", quietly = TRUE)}
+estimate <- predict(fit, type = "class")
+levels(estimate)
+
+yardstick::sens_vec(truth, estimate)
+yardstick::precision_vec(truth, estimate)
+yardstick::conf_mat(data.frame(truth, estimate), truth, estimate)
+```
+
+## Common errors
+
+Every column must be numeric. Factors and character columns have to be turned
+into numbers first:
+
+```{r error-non-numeric, error = TRUE}
+with_group <- sim
+with_group$group <- rep(c("a", "b", "c"), length.out = nrow(sim))
+ecod(with_group)
+```
+
+Missing values are not allowed either; impute or remove them before fitting:
+
+```{r error-missing, error = TRUE}
+with_na <- sim
+with_na$x1[c(3, 7)] <- NA
+ecod(with_na)
+```
+
+## Next steps
+
+To score or filter outliers inside a preprocessing pipeline, see
+[`vignette("recipes", package = "oddity")`](recipes.html).
+
+## References
+
+Li, Z., Zhao, Y., Botta, N., Ionescu, C. and Hu, X. (2020). COPOD:
+Copula-based outlier detection. In *2020 IEEE International Conference on Data
+Mining (ICDM)*, 1118--1123. <https://doi.org/10.1109/ICDM50108.2020.00135>
+
+Li, Z., Zhao, Y., Hu, X., Botta, N., Ionescu, C. and Chen, G. H. (2022). ECOD:
+Unsupervised outlier detection using empirical cumulative distribution
+functions. *IEEE Transactions on Knowledge and Data Engineering*.
+<https://doi.org/10.1109/TKDE.2022.3159580>

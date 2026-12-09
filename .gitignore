@@ -7,3 +7,5 @@ inst/doc
 docs
 *.Rcheck/
 *.tar.gz
+/doc/
+/Meta/

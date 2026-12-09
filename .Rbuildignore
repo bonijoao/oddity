@@ -5,3 +5,6 @@
 ^_pkgdown\.yml$
 ^pkgdown$
 ^docs$
+^doc$
+^Meta$
+^vignettes/\.gitignore$
