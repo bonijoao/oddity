@@ -3,7 +3,7 @@
 # Error classes (every error also inherits from `oddity_error`):
 #   oddity_error_bad_type        wrong type (including NULL)
 #   oddity_error_bad_length      not a single value
-#   oddity_error_missing_value   NA or NaN where a value is required
+#   oddity_error_na_argument     NA or NaN where a value is required
 #   oddity_error_out_of_range    number outside the allowed range (or not finite)
 #   oddity_error_bad_choice      string not among the valid choices
 #   oddity_error_not_data_frame  input is not a data frame
@@ -86,7 +86,7 @@ check_number <- function(x, arg, min = -Inf, max = Inf,
     oddity_abort(header, "bad_length", x = supplied(x), call = call)
   }
   if (is.na(x)) {
-    oddity_abort(header, "missing_value", x = supplied(x), call = call)
+    oddity_abort(header, "na_argument", x = supplied(x), call = call)
   }
   below <- if (include_min) x < min else x <= min
   above <- if (include_max) x > max else x >= max
@@ -125,7 +125,7 @@ check_choice <- function(x, choices, arg, call = rlang::caller_env()) {
     oddity_abort(header, "bad_length", x = supplied(x), call = call)
   }
   if (is.na(x)) {
-    oddity_abort(header, "missing_value", x = supplied(x), call = call)
+    oddity_abort(header, "na_argument", x = supplied(x), call = call)
   }
   if (x %in% choices) {
     return(invisible(x))
@@ -169,7 +169,7 @@ check_string <- function(x, arg, call = rlang::caller_env()) {
     oddity_abort(header, "bad_length", x = supplied(x), call = call)
   }
   if (is.na(x)) {
-    oddity_abort(header, "missing_value", x = supplied(x), call = call)
+    oddity_abort(header, "na_argument", x = supplied(x), call = call)
   }
   if (!nzchar(x)) {
     oddity_abort(header, "bad_value", x = 'You supplied "".', call = call)
@@ -189,7 +189,7 @@ check_flag <- function(x, arg, call = rlang::caller_env()) {
     oddity_abort(header, "bad_length", x = supplied(x), call = call)
   }
   if (is.na(x)) {
-    oddity_abort(header, "missing_value", x = supplied(x), call = call)
+    oddity_abort(header, "na_argument", x = supplied(x), call = call)
   }
   invisible(x)
 }

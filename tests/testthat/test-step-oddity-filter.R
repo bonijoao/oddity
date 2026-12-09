@@ -115,20 +115,20 @@ test_that("constructor errors are classed", {
   expect_error(step_oddity_filter(rec, a, threshold = -1), class = "oddity_error_out_of_range")
   expect_error(step_oddity_filter(rec, a, threshold = 0), class = "oddity_error_out_of_range")
   expect_error(step_oddity_filter(rec, a, threshold = Inf), class = "oddity_error_out_of_range")
-  expect_error(step_oddity_filter(rec, a, threshold = NA_real_), class = "oddity_error_missing_value")
+  expect_error(step_oddity_filter(rec, a, threshold = NA_real_), class = "oddity_error_na_argument")
   expect_error(step_oddity_filter(rec, a, threshold = "3"), class = "oddity_error_bad_type")
   expect_error(step_oddity_filter(rec, a, threshold = c(1, 2)), class = "oddity_error_bad_length")
   expect_error(step_oddity_filter(rec, a, contamination = 0.7), class = "oddity_error_out_of_range")
   expect_error(step_oddity_filter(rec, a, contamination = 0), class = "oddity_error_out_of_range")
   expect_error(step_oddity_filter(rec, a, contamination = "a"), class = "oddity_error_bad_type")
-  expect_error(step_oddity_filter(rec, a, contamination = NA_real_), class = "oddity_error_missing_value")
+  expect_error(step_oddity_filter(rec, a, contamination = NA_real_), class = "oddity_error_na_argument")
   expect_error(
     step_oddity_filter(rec, a, contamination = 0.1, method = "hbos"),
     class = "oddity_error_bad_choice"
   )
   expect_error(
     step_oddity_filter(rec, a, contamination = 0.1, skip = NA),
-    class = "oddity_error_missing_value"
+    class = "oddity_error_na_argument"
   )
   expect_error(step_oddity_filter(mtcars, a, contamination = 0.1), class = "oddity_error_not_recipe")
   expect_no_error(step_oddity_filter(rec, a, contamination = 0.5))

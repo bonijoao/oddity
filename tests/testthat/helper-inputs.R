@@ -49,7 +49,7 @@ expect_oddity_input_errors <- function(fun) {
   expect_error(fun(df, contamination = "a"), class = "oddity_error_bad_type")
   expect_error(fun(df, contamination = c(0.1, 0.2)), class = "oddity_error_bad_length")
   expect_error(fun(df, contamination = NA), class = "oddity_error_bad_type")
-  expect_error(fun(df, contamination = NA_real_), class = "oddity_error_missing_value")
+  expect_error(fun(df, contamination = NA_real_), class = "oddity_error_na_argument")
   expect_error(fun(as.matrix(df), contamination = 0.6), class = "oddity_error_out_of_range")
   expect_error(fun(~ ., df, contamination = 0.6), class = "oddity_error_out_of_range")
   expect_no_error(fun(df, contamination = 0.5))

@@ -400,7 +400,7 @@ test_that("type and reference are validated", {
   fit <- ecod(make_df())
   expect_error(predict(fit, type = "prob"), class = "oddity_error_bad_choice")
   expect_error(predict(fit, type = "raw"), class = "oddity_error_bad_choice")
-  expect_error(predict(fit, type = NA_character_), class = "oddity_error_missing_value")
+  expect_error(predict(fit, type = NA_character_), class = "oddity_error_na_argument")
   expect_error(predict(fit, type = 1), class = "oddity_error_bad_type")
   expect_error(predict(fit, type = c("class", "score")), class = "oddity_error_bad_length")
   expect_error(predict(fit, reference = "pyod"), class = "oddity_error_bad_choice")

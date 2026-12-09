@@ -44,9 +44,9 @@ test_that("check_number() rejects wrong lengths", {
 })
 
 test_that("check_number() rejects missing values", {
-  expect_error(check_number(NA_real_, "x"), class = "oddity_error_missing_value")
-  expect_error(check_number(NA_integer_, "x"), class = "oddity_error_missing_value")
-  expect_error(check_number(NaN, "x"), class = "oddity_error_missing_value")
+  expect_error(check_number(NA_real_, "x"), class = "oddity_error_na_argument")
+  expect_error(check_number(NA_integer_, "x"), class = "oddity_error_na_argument")
+  expect_error(check_number(NaN, "x"), class = "oddity_error_na_argument")
 })
 
 test_that("check_number() rejects non-finite and out of range values", {
@@ -75,7 +75,7 @@ test_that("check_proportion() enforces (0, max]", {
   expect_no_error(check_proportion(0.9, "p", max = 1))
   expect_error(check_proportion(1.1, "p", max = 1),
                class = "oddity_error_out_of_range")
-  expect_error(check_proportion(NA_real_, "p"), class = "oddity_error_missing_value")
+  expect_error(check_proportion(NA_real_, "p"), class = "oddity_error_na_argument")
   expect_error(check_proportion(NULL, "p"), class = "oddity_error_bad_type")
   expect_error(check_proportion(c(0.1, 0.2), "p"), class = "oddity_error_bad_length")
   expect_error(check_proportion("a", "p"), class = "oddity_error_bad_type")
@@ -87,7 +87,7 @@ test_that("check_positive() requires a finite number > 0", {
   expect_error(check_positive(0, "k"), class = "oddity_error_out_of_range")
   expect_error(check_positive(-1, "k"), class = "oddity_error_out_of_range")
   expect_error(check_positive(Inf, "k"), class = "oddity_error_out_of_range")
-  expect_error(check_positive(NA_real_, "k"), class = "oddity_error_missing_value")
+  expect_error(check_positive(NA_real_, "k"), class = "oddity_error_na_argument")
   expect_error(check_positive(NULL, "k"), class = "oddity_error_bad_type")
   expect_error(check_positive(c(1, 2), "k"), class = "oddity_error_bad_length")
   expect_error(check_positive("1", "k"), class = "oddity_error_bad_type")
@@ -106,7 +106,7 @@ test_that("check_choice() rejects bad input", {
   expect_error(check_choice(c("ecod", "copod"), ch, "method"),
                class = "oddity_error_bad_length")
   expect_error(check_choice(NA_character_, ch, "method"),
-               class = "oddity_error_missing_value")
+               class = "oddity_error_na_argument")
 })
 
 test_that("check_choice() suggests a close match", {
