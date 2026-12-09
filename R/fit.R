@@ -3,7 +3,9 @@
 # Error classes (every error also inherits from `oddity_error`):
 #   oddity_error_bad_method        internal: unknown detector
 #   oddity_error_formula_response  formula with a left-hand side
-#   oddity_error_bad_formula       formula that can't be evaluated in `data`
+#   oddity_error_bad_formula       formula that can't be evaluated in `data`,
+#                                  or with interactions, offsets or
+#                                  matrix-valued terms
 #   oddity_error_unused_arguments  non-empty `...`
 
 #' Build an `oddity_fit` object
@@ -257,6 +259,22 @@ oddity_model_frame <- function(formula, data, call) {
   }
   x <- mf[keep]
   attr(x, "terms") <- NULL
+  matrix_term <- vapply(x, function(col) !is.null(dim(col)), logical(1))
+  if (any(matrix_term)) {
+    oddity_abort(
+      "`formula` must not contain matrix-valued terms.",
+      "bad_formula",
+      x = sprintf(
+        "Matrix-valued %s: %s.",
+        plural(sum(matrix_term), "term", "terms"), format_names(labels[matrix_term])
+      ),
+      i = paste(
+        "Matrix-valued terms such as `scale()` or `poly()` are not supported;",
+        "transform the columns before fitting."
+      ),
+      call = call
+    )
+  }
   data_vars <- intersect(all.vars(reduced_terms(terms)), names(data))
   list(x = x, terms = terms, data_vars = data_vars)
 }

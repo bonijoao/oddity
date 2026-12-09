@@ -1,11 +1,3 @@
-make_df <- function() {
-  data.frame(
-    a = c(1.2, 3.4, 2.2, 0.7, 9.9, 2.8, 3.1, 1.9),
-    b = c(10L, 12L, 11L, 10L, 30L, 12L, 9L, 11L),
-    c = c(0.5, -0.3, 0.1, 0.0, 2.2, -1.4, 0.8, 0.3)
-  )
-}
-
 # oddity_threshold() -------------------------------------------------------
 
 test_that("oddity_threshold() follows numpy's linear percentile", {
@@ -54,7 +46,7 @@ test_that("oddity_threshold() handles the top order statistic", {
 # new_oddity_fit() and dispatchers ------------------------------------------
 
 test_that("ecod() returns an oddity_fit with the documented fields", {
-  df <- make_df()
+  df <- input_df()
   fit <- ecod(df, contamination = 0.2)
   expect_s3_class(fit, c("oddity_ecod", "oddity_fit"), exact = TRUE)
   expect_named(
@@ -81,7 +73,7 @@ test_that("ecod() returns an oddity_fit with the documented fields", {
 })
 
 test_that("ecod() train scores follow the ECOD formula", {
-  df <- make_df()
+  df <- input_df()
   X <- oddity_prepare_x(df)
   n <- nrow(X)
   skew <- oddity_skew(X)
@@ -111,15 +103,15 @@ test_that("oddity_fit_state() refuses unknown methods", {
 })
 
 test_that("oddity_score() refuses unknown references", {
-  fit <- ecod(make_df())
-  X <- oddity_prepare_x(make_df())
+  fit <- ecod(input_df())
+  X <- oddity_prepare_x(input_df())
   expect_error(oddity_score(fit, X, "nope"), class = "oddity_error_bad_choice")
 })
 
 # reference modes -------------------------------------------------------------
 
 test_that("oddity_score() reference = 'train' uses (count + 1) / (n + 1)", {
-  df <- make_df()
+  df <- input_df()
   fit <- ecod(df)
   new <- oddity_prepare_x(
     data.frame(a = c(2, 100, -100), b = c(11, 11, 11), c = c(0, 0, 0)),
@@ -141,7 +133,7 @@ test_that("oddity_score() reference = 'train' uses (count + 1) / (n + 1)", {
 })
 
 test_that("oddity_score() reference = 'train+new' recomputes on the union", {
-  df <- make_df()
+  df <- input_df()
   fit <- ecod(df)
   new <- oddity_prepare_x(data.frame(a = c(2, 100), b = c(11, 11), c = c(0, 0)), train = FALSE)
   all <- rbind(oddity_prepare_x(df), new)
@@ -156,7 +148,7 @@ test_that("ecod() accepts the shared battery of valid inputs", {
 })
 
 test_that("ecod.formula() stores the terms and the feature names", {
-  df <- make_df()
+  df <- input_df()
   fit <- ecod(~ a + b, df)
   expect_s3_class(fit$terms, "terms")
   expect_identical(fit$feature_names, c("a", "b"))
@@ -169,7 +161,7 @@ test_that("ecod.formula() stores the terms and the feature names", {
 })
 
 test_that("ecod.formula() accepts transformations", {
-  df <- make_df()
+  df <- input_df()
   fit <- ecod(~ log(a) + b, df)
   expect_identical(fit$feature_names, c("log(a)", "b"))
   ref <- ecod(data.frame(la = log(df$a), b = df$b))
@@ -177,7 +169,7 @@ test_that("ecod.formula() accepts transformations", {
 })
 
 test_that("ecod() stores the call", {
-  m <- as.matrix(make_df())
+  m <- as.matrix(input_df())
   fit <- ecod(m, contamination = 0.2)
   expect_identical(fit$call[[1]], as.name("ecod"))
 })
@@ -189,7 +181,7 @@ test_that("ecod() refuses the shared battery of wrong inputs", {
 })
 
 test_that("ecod() error messages are informative", {
-  df <- make_df()
+  df <- input_df()
   expect_snapshot(ecod(cbind(df, f = factor(1:8), s = letters[1:8])), error = TRUE)
   df_na <- df
   df_na$a[c(2, 4)] <- NA
@@ -199,6 +191,7 @@ test_that("ecod() error messages are informative", {
   expect_snapshot(ecod(list(a = 1:3)), error = TRUE)
   expect_snapshot(ecod(a ~ b, df), error = TRUE)
   expect_snapshot(ecod(~ a + zzz, df), error = TRUE)
+  expect_snapshot(ecod(~ scale(a) + poly(b, 2), df), error = TRUE)
   expect_snapshot(ecod(df, contaminaton = 0.2), error = TRUE)
   expect_snapshot(invisible(ecod(cbind(df, k = 1))))
 })
@@ -206,7 +199,7 @@ test_that("ecod() error messages are informative", {
 # formula terms -----------------------------------------------------------------
 
 test_that("the stored terms select the same columns from new data", {
-  df <- make_df()
+  df <- input_df()
   fit <- ecod(~ . - a + log(b), df)
   expect_identical(fit$feature_names, c("b", "c", "log(b)"))
   new <- data.frame(c = c(1, 2), b = c(5, 6), a = c(0, 0), extra = c(9, 9))
@@ -216,13 +209,13 @@ test_that("the stored terms select the same columns from new data", {
 })
 
 test_that("formula term errors are informative", {
-  df <- make_df()
+  df <- input_df()
   expect_snapshot(ecod(~ a * b, df), error = TRUE)
   expect_snapshot(ecod(~ a + offset(b), df), error = TRUE)
 })
 
 test_that("ecod.formula() handles non-syntactic column names", {
-  df <- make_df()
+  df <- input_df()
   d2 <- data.frame(`my var` = df$a, b = df$b, check.names = FALSE)
   expected <- ecod(d2)$train_scores
 
@@ -246,7 +239,7 @@ test_that("ecod.formula() handles non-syntactic column names", {
 })
 
 test_that("stored terms with non-syntactic names select the same columns", {
-  df <- make_df()
+  df <- input_df()
   d2 <- data.frame(`my var` = df$a, b = df$b, c = df$c, check.names = FALSE)
   fit <- ecod(~ . - c + log(`my var`), d2)
   expect_identical(fit$feature_names, c("my var", "b", "log(`my var`)"))

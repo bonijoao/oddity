@@ -59,6 +59,16 @@
 ---
 
     Code
+      ecod(~ scale(a) + poly(b, 2), df)
+    Condition
+      Error in `ecod()`:
+      ! `formula` must not contain matrix-valued terms.
+      x Matrix-valued terms: `scale(a)`, `poly(b, 2)`.
+      i Matrix-valued terms such as `scale()` or `poly()` are not supported; transform the columns before fitting.
+
+---
+
+    Code
       ecod(df, contaminaton = 0.2)
     Condition
       Error in `ecod()`:

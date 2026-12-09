@@ -10,79 +10,86 @@ input_df <- function() {
   )
 }
 
-# Wrong inputs: each must be a classed oddity error.
+# A classed oddity error that also has the parent class `oddity_error`.
+expect_oddity_error <- function(object, class) {
+  cnd <- expect_error(object, class = class)
+  expect_s3_class(cnd, "oddity_error")
+  invisible(cnd)
+}
+
+# Wrong inputs: each must be a classed oddity error, with the parent class.
 expect_oddity_input_errors <- function(fun) {
   df <- input_df()
 
   # Column types
-  expect_error(fun(cbind(df, f = factor(1:8))), class = "oddity_error_non_numeric")
-  expect_error(fun(cbind(df, s = letters[1:8])), class = "oddity_error_non_numeric")
-  expect_error(fun(cbind(df, l = rep(c(TRUE, FALSE), 4))), class = "oddity_error_non_numeric")
+  expect_oddity_error(fun(cbind(df, f = factor(1:8))), class = "oddity_error_non_numeric")
+  expect_oddity_error(fun(cbind(df, s = letters[1:8])), class = "oddity_error_non_numeric")
+  expect_oddity_error(fun(cbind(df, l = rep(c(TRUE, FALSE), 4))), class = "oddity_error_non_numeric")
 
   # Missing and infinite values
   df_na <- df
   df_na$a[2] <- NA
-  expect_error(fun(df_na), class = "oddity_error_missing_values")
+  expect_oddity_error(fun(df_na), class = "oddity_error_missing_values")
   df_na$a[2] <- NaN
-  expect_error(fun(df_na), class = "oddity_error_missing_values")
-  expect_error(fun(as.matrix(df_na)), class = "oddity_error_missing_values")
+  expect_oddity_error(fun(df_na), class = "oddity_error_missing_values")
+  expect_oddity_error(fun(as.matrix(df_na)), class = "oddity_error_missing_values")
   df_inf <- df
   df_inf$c[3] <- Inf
-  expect_error(fun(df_inf), class = "oddity_error_infinite_values")
-  expect_error(fun(as.matrix(df_inf)), class = "oddity_error_infinite_values")
+  expect_oddity_error(fun(df_inf), class = "oddity_error_infinite_values")
+  expect_oddity_error(fun(as.matrix(df_inf)), class = "oddity_error_infinite_values")
   df_inf$c[3] <- -Inf
-  expect_error(fun(df_inf), class = "oddity_error_infinite_values")
+  expect_oddity_error(fun(df_inf), class = "oddity_error_infinite_values")
 
   # Dimensions
-  expect_error(fun(df[1, ]), class = "oddity_error_too_few_rows")
-  expect_error(fun(matrix(1:3, nrow = 1)), class = "oddity_error_too_few_rows")
-  expect_error(fun(data.frame(row.names = 1:3)), class = "oddity_error_no_columns")
-  expect_error(fun(matrix(numeric(), nrow = 3)), class = "oddity_error_no_columns")
-  expect_error(fun(~ 1, df), class = "oddity_error_no_columns")
+  expect_oddity_error(fun(df[1, ]), class = "oddity_error_too_few_rows")
+  expect_oddity_error(fun(matrix(1:3, nrow = 1)), class = "oddity_error_too_few_rows")
+  expect_oddity_error(fun(data.frame(row.names = 1:3)), class = "oddity_error_no_columns")
+  expect_oddity_error(fun(matrix(numeric(), nrow = 3)), class = "oddity_error_no_columns")
+  expect_oddity_error(fun(~ 1, df), class = "oddity_error_no_columns")
   dup <- data.frame(a = 1:4, a = c(2, 1, 4, 3), check.names = FALSE)
-  expect_error(fun(dup), class = "oddity_error_duplicate_columns")
+  expect_oddity_error(fun(dup), class = "oddity_error_duplicate_columns")
 
   # contamination
-  expect_error(fun(df, contamination = 0), class = "oddity_error_out_of_range")
-  expect_error(fun(df, contamination = 0.6), class = "oddity_error_out_of_range")
-  expect_error(fun(df, contamination = -0.1), class = "oddity_error_out_of_range")
-  expect_error(fun(df, contamination = "a"), class = "oddity_error_bad_type")
-  expect_error(fun(df, contamination = c(0.1, 0.2)), class = "oddity_error_bad_length")
-  expect_error(fun(df, contamination = NA), class = "oddity_error_bad_type")
-  expect_error(fun(df, contamination = NA_real_), class = "oddity_error_na_argument")
-  expect_error(fun(as.matrix(df), contamination = 0.6), class = "oddity_error_out_of_range")
-  expect_error(fun(~ ., df, contamination = 0.6), class = "oddity_error_out_of_range")
+  expect_oddity_error(fun(df, contamination = 0), class = "oddity_error_out_of_range")
+  expect_oddity_error(fun(df, contamination = 0.6), class = "oddity_error_out_of_range")
+  expect_oddity_error(fun(df, contamination = -0.1), class = "oddity_error_out_of_range")
+  expect_oddity_error(fun(df, contamination = "a"), class = "oddity_error_bad_type")
+  expect_oddity_error(fun(df, contamination = c(0.1, 0.2)), class = "oddity_error_bad_length")
+  expect_oddity_error(fun(df, contamination = NA), class = "oddity_error_bad_type")
+  expect_oddity_error(fun(df, contamination = NA_real_), class = "oddity_error_na_argument")
+  expect_oddity_error(fun(as.matrix(df), contamination = 0.6), class = "oddity_error_out_of_range")
+  expect_oddity_error(fun(~ ., df, contamination = 0.6), class = "oddity_error_out_of_range")
   expect_no_error(fun(df, contamination = 0.5))
 
   # Inputs that are not tables
-  expect_error(fun(list(a = 1:3, b = 4:6)), class = "oddity_error_bad_input")
-  expect_error(fun(1:10), class = "oddity_error_bad_input")
-  expect_error(fun("a"), class = "oddity_error_bad_input")
-  expect_error(fun(NULL), class = "oddity_error_bad_input")
+  expect_oddity_error(fun(list(a = 1:3, b = 4:6)), class = "oddity_error_bad_input")
+  expect_oddity_error(fun(1:10), class = "oddity_error_bad_input")
+  expect_oddity_error(fun("a"), class = "oddity_error_bad_input")
+  expect_oddity_error(fun(NULL), class = "oddity_error_bad_input")
 
   # Formulas
-  expect_error(fun(a ~ b + c, df), class = "oddity_error_formula_response")
-  expect_error(fun(a ~ ., df), class = "oddity_error_formula_response")
-  expect_error(fun(~ a + b), class = "oddity_error_not_data_frame")
-  expect_error(fun(~ a + b, as.matrix(df)), class = "oddity_error_not_data_frame")
-  expect_error(fun(~ a + zzz, df), class = "oddity_error_bad_formula")
-  expect_error(fun(~ a * b, df), class = "oddity_error_bad_formula")
-  expect_error(fun(~ a + a:b, df), class = "oddity_error_bad_formula")
-  expect_error(fun(~ .^2, df), class = "oddity_error_bad_formula")
-  expect_error(fun(~ a + offset(b), df), class = "oddity_error_bad_formula")
-  expect_error(fun(~ a + f, cbind(df, f = factor(1:8))), class = "oddity_error_non_numeric")
+  expect_oddity_error(fun(a ~ b + c, df), class = "oddity_error_formula_response")
+  expect_oddity_error(fun(a ~ ., df), class = "oddity_error_formula_response")
+  expect_oddity_error(fun(~ a + b), class = "oddity_error_not_data_frame")
+  expect_oddity_error(fun(~ a + b, as.matrix(df)), class = "oddity_error_not_data_frame")
+  expect_oddity_error(fun(~ a + zzz, df), class = "oddity_error_bad_formula")
+  expect_oddity_error(fun(~ a * b, df), class = "oddity_error_bad_formula")
+  expect_oddity_error(fun(~ a + a:b, df), class = "oddity_error_bad_formula")
+  expect_oddity_error(fun(~ .^2, df), class = "oddity_error_bad_formula")
+  expect_oddity_error(fun(~ a + offset(b), df), class = "oddity_error_bad_formula")
+  expect_oddity_error(fun(~ scale(a), df), class = "oddity_error_bad_formula")
+  expect_oddity_error(fun(~ poly(a, 2) + b, df), class = "oddity_error_bad_formula")
+  expect_oddity_error(fun(~ a + f, cbind(df, f = factor(1:8))), class = "oddity_error_non_numeric")
   df_na <- df
   df_na$a[1] <- NA
-  expect_error(fun(~ a + b, df_na), class = "oddity_error_missing_values")
+  expect_oddity_error(fun(~ a + b, df_na), class = "oddity_error_missing_values")
 
   # Unused arguments
-  expect_error(fun(df, contaminaton = 0.2), class = "oddity_error_unused_arguments")
-  expect_error(fun(as.matrix(df), 0.2, 3), class = "oddity_error_unused_arguments")
-  expect_error(fun(~ ., df, 0.2, 3), class = "oddity_error_unused_arguments")
-  expect_error(fun(~ ., df, contamination = 0.1, 1), class = "oddity_error_unused_arguments")
+  expect_oddity_error(fun(df, contaminaton = 0.2), class = "oddity_error_unused_arguments")
+  expect_oddity_error(fun(as.matrix(df), 0.2, 3), class = "oddity_error_unused_arguments")
+  expect_oddity_error(fun(~ ., df, 0.2, 3), class = "oddity_error_unused_arguments")
+  expect_oddity_error(fun(~ ., df, contamination = 0.1, 1), class = "oddity_error_unused_arguments")
 
-  # Every error above also has the parent class
-  expect_error(fun(df, contamination = 2), class = "oddity_error")
 }
 
 # Valid inputs: equivalent forms give identical scores; edge cases work.
