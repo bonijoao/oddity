@@ -1,3 +1,13 @@
+# a constant column warns at prep
+
+    Code
+      invisible(recipes::prep(score_recipe(df)))
+    Condition
+      Warning:
+      Column `a` is constant.
+      i It contributes 0 to every training score.
+      i In new data, a different value in this column contributes log(n + 1), the largest possible amount.
+
 # print before and after prep
 
     Code
@@ -67,4 +77,15 @@
       ! The new column name `.oddity_ecod` is already used.
       x The training data already has a column `.oddity_ecod`.
       i Choose another `prefix`, or rename that column.
+
+---
+
+    Code
+      recipes::prep(rec)
+    Condition
+      Error in `step_oddity_score()`:
+      Caused by error:
+      ! The columns selected in `step_oddity_score()` must be numeric.
+      x Non-numeric column: `f` <factor>.
+      i Convert categorical and logical columns to numbers first, for example with `recipes::step_dummy()`.
 

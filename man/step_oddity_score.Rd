@@ -75,6 +75,9 @@ data and once as the row being scored, which makes its tail probabilities
 \code{(count + 1) / (n + 1)} instead of \code{count / n}. This keeps the training
 rows and new rows on the same scale.
 
+An empty selection makes the step a no-op: \code{bake()} returns the data
+unchanged and \code{tidy()} gives zero rows.
+
 Case weights are not used.
 }
 \section{Tidying}{

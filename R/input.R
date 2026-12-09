@@ -32,18 +32,22 @@ plural <- function(n, one, many) if (n == 1L) one else many
 #'
 #' @param x A matrix or data frame.
 #' @param arg Argument name, for messages.
+#' @param label Description of the data used in the error headers instead of
+#'   the argument name, such as "The columns selected in `step_oddity_score()`",
+#'   or `NULL`. Warnings then name no argument either.
 #' @param train Whether `x` is training data. Training data needs at least two
 #'   rows, and its constant columns raise `oddity_warning_constant_column`.
 #' @param call Call shown in the error.
 #' @return A double matrix with column names (`V1`, `V2`, ... for unnamed
 #'   columns) and no row names.
 #' @noRd
-oddity_prepare_x <- function(x, arg = "x", train = TRUE,
+oddity_prepare_x <- function(x, arg = "x", train = TRUE, label = NULL,
                              call = rlang::caller_env()) {
+  subject <- if (is.null(label)) sprintf("`%s`", arg) else label
   if (is.data.frame(x)) {
-    X <- prepare_data_frame(x, arg, call)
+    X <- prepare_data_frame(x, arg, call, label)
   } else if (is.matrix(x)) {
-    X <- prepare_matrix(x, arg, call)
+    X <- prepare_matrix(x, arg, call, label)
   } else {
     oddity_abort(
       sprintf("`%s` must be a numeric matrix or a data frame.", arg),
@@ -57,7 +61,7 @@ oddity_prepare_x <- function(x, arg = "x", train = TRUE,
   dup <- unique(colnames(X)[duplicated(colnames(X))])
   if (length(dup) > 0L) {
     oddity_abort(
-      sprintf("`%s` must have unique column names.", arg),
+      sprintf("%s must have unique column names.", subject),
       "duplicate_columns",
       x = sprintf(
         "Duplicated %s: %s.",
@@ -71,7 +75,7 @@ oddity_prepare_x <- function(x, arg = "x", train = TRUE,
   n <- nrow(X)
   if (train && n < 2L) {
     oddity_abort(
-      sprintf("`%s` must have at least 2 rows.", arg),
+      sprintf("%s must have at least 2 rows.", subject),
       "too_few_rows",
       x = sprintf("It has %d %s.", n, plural(n, "row", "rows")),
       call = call
@@ -83,7 +87,7 @@ oddity_prepare_x <- function(x, arg = "x", train = TRUE,
     cols <- colnames(X)[colSums(missing_cell) > 0L]
     rows <- sum(rowSums(missing_cell) > 0L)
     oddity_abort(
-      sprintf("`%s` must not contain missing values (`NA` or `NaN`).", arg),
+      sprintf("%s must not contain missing values (`NA` or `NaN`).", subject),
       "missing_values",
       x = sprintf(
         "%d %s missing values in %s %s.",
@@ -102,7 +106,7 @@ oddity_prepare_x <- function(x, arg = "x", train = TRUE,
   if (any(infinite_cell)) {
     cols <- colnames(X)[colSums(infinite_cell) > 0L]
     oddity_abort(
-      sprintf("`%s` must contain only finite values.", arg),
+      sprintf("%s must contain only finite values.", subject),
       "infinite_values",
       x = sprintf(
         "Infinite values in %s %s.",
@@ -113,12 +117,12 @@ oddity_prepare_x <- function(x, arg = "x", train = TRUE,
   }
 
   if (train) {
-    warn_constant_columns(X, arg, call)
+    warn_constant_columns(X, if (is.null(label)) arg, call)
   }
   X
 }
 
-prepare_data_frame <- function(x, arg, call) {
+prepare_data_frame <- function(x, arg, call, label = NULL) {
   check_has_columns(length(x), arg, call)
   numeric_col <- vapply(
     x, function(col) is.numeric(col) && is.null(dim(col)), logical(1)
@@ -133,7 +137,8 @@ prepare_data_frame <- function(x, arg, call) {
         plural(length(bad), "column", "columns"),
         paste0("`", bad, "` <", types, ">", collapse = ", ")
       ),
-      call
+      call,
+      label
     )
   }
   X <- matrix(
@@ -144,13 +149,14 @@ prepare_data_frame <- function(x, arg, call) {
   X
 }
 
-prepare_matrix <- function(x, arg, call) {
+prepare_matrix <- function(x, arg, call, label = NULL) {
   check_has_columns(ncol(x), arg, call)
   if (!is.numeric(x)) {
     abort_non_numeric(
       arg,
       sprintf("`%s` is a <%s> matrix.", arg, typeof(x)),
-      call
+      call,
+      label
     )
   }
   X <- matrix(as.double(x), nrow = nrow(x), ncol = ncol(x))
@@ -169,9 +175,14 @@ check_has_columns <- function(p, arg, call) {
   }
 }
 
-abort_non_numeric <- function(arg, problem, call) {
+abort_non_numeric <- function(arg, problem, call, label = NULL) {
+  header <- if (is.null(label)) {
+    sprintf("`%s` must contain only numeric columns.", arg)
+  } else {
+    sprintf("%s must be numeric.", label)
+  }
   oddity_abort(
-    sprintf("`%s` must contain only numeric columns.", arg),
+    header,
     "non_numeric",
     x = problem,
     i = paste(
@@ -192,6 +203,7 @@ fill_names <- function(nms, p) {
   nms
 }
 
+# `arg` is `NULL` when the data is not an argument (the columns of a step).
 warn_constant_columns <- function(X, arg, call) {
   constant <- vapply(
     seq_len(ncol(X)), function(j) {
@@ -204,8 +216,9 @@ warn_constant_columns <- function(X, arg, call) {
     cols <- colnames(X)[constant]
     oddity_warn(
       sprintf(
-        "%s %s in `%s` %s constant.",
-        plural(length(cols), "Column", "Columns"), format_names(cols), arg,
+        "%s %s%s %s constant.",
+        plural(length(cols), "Column", "Columns"), format_names(cols),
+        if (is.null(arg)) "" else sprintf(" in `%s`", arg),
         plural(length(cols), "is", "are")
       ),
       "constant_column",

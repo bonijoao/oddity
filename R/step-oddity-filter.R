@@ -44,6 +44,9 @@
 #' columns, and gives new rows the same cut-off. The quantiles reported by
 #' `tidy()` are on this scale too, to help choose a `threshold`.
 #'
+#' An empty selection makes the step a no-op: `bake()` returns the data
+#' unchanged and `tidy()` gives zero rows.
+#'
 #' Case weights are not used.
 #'
 #' # Tidying
@@ -169,6 +172,14 @@ check_cutoff_args <- function(contamination, threshold, call) {
 prep.step_oddity_filter <- function(x, training, info = NULL, ...) {
   # Errors name no call: recipes reports them as caused in this step.
   fit <- step_fit(x, training, info, contamination = x$contamination)
+  if (is.null(fit)) {
+    # Empty selection: nothing to fit, bake() keeps every row.
+    return(step_oddity_filter_new(
+      terms = x$terms, method = x$method, contamination = x$contamination,
+      threshold = x$threshold, trained = TRUE, fit = NULL, skip = x$skip,
+      id = x$id
+    ))
+  }
   # Scores of the training rows as bake() computes them (reference "train",
   # so with the +1 correction): the threshold and the quantiles of tidy()
   # are on the scale of the scores the filter compares with them.
@@ -193,6 +204,9 @@ prep.step_oddity_filter <- function(x, training, info = NULL, ...) {
 
 # Registered in .onLoad() for recipes::bake().
 bake.step_oddity_filter <- function(object, new_data, ...) {
+  if (is.null(object$fit)) {
+    return(new_data)
+  }
   scores <- predict(object$fit, new_data, reference = "train")
   keep <- score_class(scores, object$threshold) == "inlier"
   new_data[keep, , drop = FALSE]
@@ -217,7 +231,7 @@ print.step_oddity_filter <- function(x, width = max(20, options()$width - 30),
 tidy.step_oddity_filter <- function(x, ...) {
   out <- step_tidy_base(x)
   n <- nrow(out)
-  if (isTRUE(x$trained)) {
+  if (isTRUE(x$trained) && !is.null(x$fit)) {
     threshold <- x$threshold
     q <- stats::quantile(
       x$scores, c(0.5, 0.9, 0.95, 0.99), type = 7, names = FALSE

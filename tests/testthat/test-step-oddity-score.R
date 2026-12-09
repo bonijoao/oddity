@@ -84,7 +84,14 @@ test_that("a selected factor column is an oddity_error_non_numeric", {
   df <- step_data()
   rec <- recipes::recipe(y ~ a + f, data = df) |>
     step_oddity_score(recipes::all_predictors())
-  expect_error(recipes::prep(rec), class = "oddity_error_non_numeric")
+  cnd <- expect_error(recipes::prep(rec), class = "oddity_error_non_numeric")
+  # The message names the step's selection, not an argument of the step.
+  expect_match(
+    conditionMessage(cnd),
+    "The columns selected in `step_oddity_score()` must be numeric.",
+    fixed = TRUE
+  )
+  expect_no_match(conditionMessage(cnd), "`x`", fixed = TRUE)
 })
 
 test_that("wrong training data is a classed error at prep", {
@@ -94,15 +101,14 @@ test_that("wrong training data is a classed error at prep", {
   df <- step_data()
   df$b[2] <- Inf
   expect_error(recipes::prep(score_recipe(df)), class = "oddity_error_infinite_values")
-  rec <- recipes::recipe(y ~ a + b, data = step_data()) |>
-    step_oddity_score(recipes::all_nominal_predictors())
-  expect_error(recipes::prep(rec), class = "oddity_error_no_columns")
 })
 
 test_that("a constant column warns at prep", {
   df <- step_data()
   df$a <- 1
   expect_warning(recipes::prep(score_recipe(df)), class = "oddity_warning_constant_column")
+  # The warning names no argument: the columns are the step's selection.
+  expect_snapshot(invisible(recipes::prep(score_recipe(df))))
 })
 
 test_that("wrong new data is a classed error at bake", {
@@ -271,6 +277,9 @@ test_that("error messages", {
   rec <- recipes::recipe(y ~ ., data = df) |>
     step_oddity_score(a, b)
   expect_snapshot(recipes::prep(rec), error = TRUE)
+  rec <- recipes::recipe(y ~ a + f, data = step_data()) |>
+    step_oddity_score(recipes::all_predictors())
+  expect_snapshot(recipes::prep(rec), error = TRUE)
 })
 
 test_that("print names the method and the columns", {
@@ -278,4 +287,22 @@ test_that("print names the method and the columns", {
   expect_message(print(rec$steps[[1]]), "Outlier scores (COPOD) for", fixed = TRUE)
   expect_message(print(recipes::prep(rec)$steps[[1]]), "Trained")
   expect_invisible(suppressMessages(print(rec$steps[[1]])))
+})
+
+test_that("an empty selection is a no-op", {
+  df <- step_data()
+  base <- recipes::prep(recipes::recipe(y ~ a + b, data = df))
+  rec <- recipes::recipe(y ~ a + b, data = df) |>
+    step_oddity_score(recipes::all_nominal_predictors())
+  expect_no_error(prepped <- recipes::prep(rec))
+  expect_null(prepped$steps[[1]]$fit)
+  expect_identical(
+    recipes::bake(prepped, new_data = NULL),
+    recipes::bake(base, new_data = NULL)
+  )
+  expect_identical(recipes::bake(prepped, df[1:5, ]), recipes::bake(base, df[1:5, ]))
+  tidied <- recipes::tidy(prepped, number = 1)
+  expect_identical(nrow(tidied), 0L)
+  expect_named(tidied, c("terms", "method", "id"))
+  expect_message(print(prepped$steps[[1]]), "Outlier scores")
 })

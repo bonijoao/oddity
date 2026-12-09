@@ -266,3 +266,42 @@ test_that("the stored fit call shows only the contamination that was set", {
   by_thr <- recipes::prep(filter_recipe(df, threshold = 5))$steps[[1]]$fit
   expect_identical(by_thr$call, quote(ecod(x)))
 })
+
+test_that("an empty selection is a no-op", {
+  df <- filter_data()
+  base <- recipes::prep(recipes::recipe(y ~ a + b, data = df))
+  recs <- list(
+    recipes::recipe(y ~ a + b, data = df) |>
+      step_oddity_filter(recipes::all_nominal_predictors(), contamination = 0.1, skip = FALSE),
+    recipes::recipe(y ~ a + b, data = df) |>
+      step_oddity_filter(recipes::all_nominal_predictors(), threshold = 3, skip = FALSE)
+  )
+  for (rec in recs) {
+    expect_no_error(prepped <- recipes::prep(rec))
+    expect_null(prepped$steps[[1]]$fit)
+    expect_identical(
+      recipes::bake(prepped, new_data = NULL),
+      recipes::bake(base, new_data = NULL)
+    )
+    expect_identical(recipes::bake(prepped, df), recipes::bake(base, df))
+    tidied <- recipes::tidy(prepped, number = 1)
+    expect_identical(nrow(tidied), 0L)
+    expect_named(
+      tidied,
+      c("terms", "method", "threshold", "q50", "q90", "q95", "q99", "id")
+    )
+    expect_type(tidied$threshold, "double")
+    expect_message(print(prepped$steps[[1]]), "Outlier filter")
+  }
+})
+
+test_that("non-numeric selected columns are named as the step's selection", {
+  rec <- recipes::recipe(y ~ ., data = filter_data()) |>
+    step_oddity_filter(recipes::all_predictors(), contamination = 0.1)
+  cnd <- expect_error(recipes::prep(rec), class = "oddity_error_non_numeric")
+  expect_match(
+    conditionMessage(cnd),
+    "The columns selected in `step_oddity_filter()` must be numeric.",
+    fixed = TRUE
+  )
+})

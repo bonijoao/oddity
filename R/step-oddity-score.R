@@ -33,6 +33,9 @@
 #' `(count + 1) / (n + 1)` instead of `count / n`. This keeps the training
 #' rows and new rows on the same scale.
 #'
+#' An empty selection makes the step a no-op: `bake()` returns the data
+#' unchanged and `tidy()` gives zero rows.
+#'
 #' Case weights are not used.
 #'
 #' # Tidying
@@ -148,6 +151,10 @@ prep.step_oddity_score <- function(x, training, info = NULL, ...) {
 
 # Registered in .onLoad() for recipes::bake().
 bake.step_oddity_score <- function(object, new_data, ...) {
+  # An empty selection leaves the data unchanged, as in 'recipes'.
+  if (is.null(object$fit)) {
+    return(new_data)
+  }
   name <- score_column(object)
   check_new_name(name, new_data, "`new_data`", call = NULL)
   new_data[[name]] <- predict(object$fit, new_data, reference = "train")
@@ -210,11 +217,18 @@ check_new_name <- function(name, data, what, call) {
 
 upper_first <- function(x) paste0(toupper(substr(x, 1L, 1L)), substring(x, 2L))
 
-# Fit the step's detector to the selected training columns.
+# Fit the step's detector to the selected training columns; `NULL` for an
+# empty selection, which makes the step a no-op. Errors name the step's
+# selection, not an argument.
 step_fit <- function(x, training, info, contamination = NULL, call = NULL) {
   cols <- recipes::recipes_eval_select(x$terms, training, info)
+  if (length(cols) == 0L) {
+    return(NULL)
+  }
   oddity_fit_by_name(
-    x$method, training[cols], contamination = contamination, error_call = call
+    x$method, training[cols], contamination = contamination,
+    label = sprintf("The columns selected in `%s()`", class(x)[[1L]]),
+    error_call = call
   )
 }
 

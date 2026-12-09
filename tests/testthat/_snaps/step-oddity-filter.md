@@ -65,7 +65,7 @@
     Condition
       Error in `step_oddity_filter()`:
       Caused by error:
-      ! `x` must contain only numeric columns.
+      ! The columns selected in `step_oddity_filter()` must be numeric.
       x Non-numeric column: `f` <factor>.
       i Convert categorical and logical columns to numbers first, for example with `recipes::step_dummy()`.
 

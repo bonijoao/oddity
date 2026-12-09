@@ -114,14 +114,17 @@ oddity_score <- function(fit, X, reference) {
 #' @param terms Terms of the formula, or `NULL`.
 #' @param data_vars Formula variables taken from the data, or `NULL`.
 #' @param arg Name of the argument holding `x`, for messages.
+#' @param label Description of `x` for messages, passed to
+#'   `oddity_prepare_x()`, or `NULL`.
 #' @param call Call stored in the fit.
 #' @param error_call Call shown in errors.
 #' @return An `oddity_fit`.
 #' @noRd
 oddity_fit_detector <- function(method, x, contamination, terms = NULL,
-                                data_vars = NULL, arg = "x", call, error_call) {
+                                data_vars = NULL, arg = "x", label = NULL,
+                                call, error_call) {
   check_proportion(contamination, "contamination", call = error_call)
-  X <- oddity_prepare_x(x, arg = arg, call = error_call)
+  X <- oddity_prepare_x(x, arg = arg, label = label, call = error_call)
   state <- oddity_fit_state(method, X)
   proto <- structure(list(method = method, state = state), class = fit_class(method))
   train_scores <- oddity_score(proto, X, "fit")
@@ -343,10 +346,11 @@ oddity_methods <- c("ecod", "copod")
 #' @param X Matrix or data frame of predictors.
 #' @param contamination Expected proportion of outliers, or `NULL` for the
 #'   detectors' default (0.1), which is then left out of the stored call.
+#' @param label Description of `X` for messages, or `NULL`.
 #' @param error_call Call shown in errors.
 #' @return An `oddity_fit`.
 #' @noRd
-oddity_fit_by_name <- function(method, X, contamination = NULL,
+oddity_fit_by_name <- function(method, X, contamination = NULL, label = NULL,
                                error_call = rlang::caller_env()) {
   # The stored call shows `contamination` only when the caller set it.
   call <- if (is.null(contamination)) {
@@ -356,6 +360,6 @@ oddity_fit_by_name <- function(method, X, contamination = NULL,
   }
   oddity_fit_detector(
     method, X, if (is.null(contamination)) 0.1 else contamination,
-    call = call, error_call = error_call
+    label = label, call = call, error_call = error_call
   )
 }

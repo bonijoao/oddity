@@ -86,6 +86,9 @@ to ties and rounding to whole rows), whatever the numbers of rows and
 columns, and gives new rows the same cut-off. The quantiles reported by
 \code{tidy()} are on this scale too, to help choose a \code{threshold}.
 
+An empty selection makes the step a no-op: \code{bake()} returns the data
+unchanged and \code{tidy()} gives zero rows.
+
 Case weights are not used.
 }
 \section{Tidying}{
