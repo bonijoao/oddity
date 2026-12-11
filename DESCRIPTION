@@ -1,6 +1,6 @@
 Package: oddity
 Title: Parameter-Free Outlier Detection with Empirical Distributions
-Version: 0.0.0.9000
+Version: 0.1.0
 Authors@R: c(
     person("João Paulo", "Assis Bonifácio", email = "jpab.27@hotmail.com",
            role = c("aut", "cre", "cph"), comment = c(ORCID = "0009-0009-2335-8391")),

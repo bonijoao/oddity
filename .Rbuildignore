@@ -1,7 +1,6 @@
 ^LICENSE\.md$
 ^\.github$
 ^\.git$
-^README\.md$
 ^_pkgdown\.yml$
 ^pkgdown$
 ^docs$

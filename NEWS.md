@@ -1,6 +1,6 @@
-# oddity 0.0.0.9000
+# oddity 0.1.0
 
-First version (development).
+Initial CRAN release.
 
 * `ecod()` and `copod()` fit Empirical-Cumulative-distribution-based Outlier
   Detection (ECOD, Li et al. 2022) and Copula-Based Outlier Detection

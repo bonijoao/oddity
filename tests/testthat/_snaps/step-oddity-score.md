@@ -6,7 +6,7 @@
       Warning:
       Column `a` is constant.
       i It contributes 0 to every training score.
-      i In new data, a different value in this column contributes log(n + 1), the largest possible amount.
+      i In new data, a different value in this column contributes log(n + 1) by default, where n is the number of training rows.
 
 # print before and after prep
 
