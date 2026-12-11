@@ -19,12 +19,12 @@ Source:
 
 Assis Bonifácio J, Mambelli Fernandes P, da Cruz Pereira G (2026).
 *oddity: Parameter-Free Outlier Detection with Empirical Distributions*.
-R package version 0.0.0.9000, <https://bonijoao.github.io/oddity/>.
+R package version 0.1.0, <https://bonijoao.github.io/oddity/>.
 
     @Manual{,
       title = {oddity: Parameter-Free Outlier Detection with Empirical Distributions},
       author = {João Paulo {Assis Bonifácio} and Pedro {Mambelli Fernandes} and Geraldo Magela {da Cruz Pereira}},
       year = {2026},
-      note = {R package version 0.0.0.9000},
+      note = {R package version 0.1.0},
       url = {https://bonijoao.github.io/oddity/},
     }

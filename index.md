@@ -19,9 +19,16 @@ already available in R in
 [dbscan](https://CRAN.R-project.org/package=dbscan); oddity does not
 duplicate them.
 
-**Status:** under development; not yet on CRAN.
-
 ## Installation
+
+Install the released version from CRAN:
+
+``` r
+
+install.packages("oddity")
+```
+
+Or the development version from GitHub:
 
 ``` r
 

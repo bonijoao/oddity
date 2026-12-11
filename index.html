@@ -25,7 +25,7 @@
 
     <a class="navbar-brand me-2" href="index.html">oddity</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.0.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -77,18 +77,21 @@
 <strong>COPOD</strong>, Copula-Based Outlier Detection (<em>Li et al., ICDM 2020</em>).</li>
 </ul>
 <p>Both score each row by how far into the tails of the empirical distributions of the columns it falls, and neither has a tuning parameter. The code is plain R, with no Python dependency, and its scores, thresholds and labels reproduce those of ‘PyOD’. Other detectors, such as Isolation Forest and the Local Outlier Factor, are already available in R in <a href="https://CRAN.R-project.org/package=isotree" class="external-link">isotree</a>, <a href="https://CRAN.R-project.org/package=solitude" class="external-link">solitude</a> and <a href="https://CRAN.R-project.org/package=dbscan" class="external-link">dbscan</a>; oddity does not duplicate them.</p>
-<p><strong>Status:</strong> under development; not yet on CRAN.</p>
 <div class="section level2">
 <h2 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
 </h2>
+<p>Install the released version from CRAN:</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="st">"oddity"</span><span class="op">)</span></span></code></pre></div>
+<p>Or the development version from GitHub:</p>
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># install.packages("remotes")</span></span>
 <span><span class="fu">remotes</span><span class="fu">::</span><span class="fu">install_github</span><span class="op">(</span><span class="st">"bonijoao/oddity"</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="example">Example<a class="anchor" aria-label="anchor" href="#example"></a>
 </h2>
-<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://bonijoao.github.io/oddity/">oddity</a></span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># Fit ECOD; contamination only sets the threshold, not the scores</span></span>
@@ -161,13 +164,7 @@
 </ul>
 </div>
 
-<div class="dev-status">
-<h2 data-toc-skip>Dev status</h2>
-<ul class="list-unstyled">
-<li><a href="https://github.com/bonijoao/oddity/actions/workflows/R-CMD-check.yaml" class="external-link"><img src="https://github.com/bonijoao/oddity/actions/workflows/R-CMD-check.yaml/badge.svg" alt="R-CMD-check"></a></li>
-<li><a href="https://cran.r-project.org/web/licenses/MIT" class="external-link"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT"></a></li>
-</ul>
-</div>
+
 
   </aside>
 </div>
