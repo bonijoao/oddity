@@ -1,10 +1,8 @@
 ^LICENSE\.md$
 ^\.github$
 ^\.git$
-^_pkgdown\.yml$
-^pkgdown$
-^docs$
 ^doc$
 ^Meta$
 ^vignettes/\.gitignore$
 ^cran-comments\.md$
+^site$

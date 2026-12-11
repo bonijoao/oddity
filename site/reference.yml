@@ -1,0 +1,24 @@
+reference:
+- title: Package
+  desc: The oddity package.
+  contents: oddity-package
+- title: Detectors
+  desc: Fit an outlier detector.
+  contents:
+  - ecod
+  - copod
+- title: Prediction
+  desc: Score new data and label outliers.
+  contents: predict.oddity_fit
+- title: Tidy methods
+  desc: Augment data with scores, summarise a fit and print it.
+  contents:
+  - augment.oddity_fit
+  - tidy.oddity_ecod
+  - print.oddity_fit
+  - reexports
+- title: recipes steps
+  desc: Score or filter outliers inside a 'recipes' preprocessing pipeline.
+  contents:
+  - step_oddity_score
+  - step_oddity_filter
