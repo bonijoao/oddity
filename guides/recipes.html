@@ -1,0 +1,226 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Outlier scores and filtering with recipes · oddity</title><meta name="description" content="oddity provides two recipes steps:"><link rel="canonical" href="https://bonijoao.github.io/oddity/guides/recipes.html"><meta name="color-scheme" content="light dark"><meta name="theme-color" content="#f3f3ef" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#121211" media="(prefers-color-scheme: dark)"><meta property="og:type" content="website"><meta property="og:site_name" content="oddity"><meta property="og:title" content="Outlier scores and filtering with recipes · oddity"><meta property="og:description" content="oddity provides two recipes steps:"><meta property="og:url" content="https://bonijoao.github.io/oddity/guides/recipes.html"><meta property="og:image" content="https://bonijoao.github.io/oddity/assets/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="oddity: a scatter of 300 points with the ECOD outliers ringed on a vermilion field."><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Outlier scores and filtering with recipes · oddity"><meta name="twitter:description" content="oddity provides two recipes steps:"><meta name="twitter:image" content="https://bonijoao.github.io/oddity/assets/og.png"><link rel="icon" href="../assets/favicon.svg" type="image/svg+xml"><link rel="icon" href="../assets/favicon.png" type="image/png" sizes="32x32"><link rel="apple-touch-icon" href="../assets/apple-touch-icon.png"><link rel="preload" href="../assets/fonts/archivo-var.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="../assets/site.css?v=202612112320"><script>try{var t=localStorage.getItem('oddity-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script><script defer src="../assets/search-index.js?v=202612112320"></script><script defer src="../assets/site.js?v=202612112320"></script></head><body class="doc"><a class="skip" href="#main">Skip to content</a><header class="masthead"><div class="mast-in"><a class="brand" href="../index.html" aria-label="oddity home"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><circle cx="13" cy="19" r="9" fill="none" stroke="currentColor" stroke-width="4.5"/><circle cx="26.5" cy="5.5" r="4.5" class="logo-dot"/></svg><span class="brand-name">oddity</span></a><span class="ver" title="Package version">0.1.0</span><nav class="primary" aria-label="Primary"><a href="../guides/getting-started.html" aria-current="true">Guides</a><a href="../reference/index.html">Reference</a><a href="../changelog.html">Changelog</a><a href="../cite.html">Cite</a></nav><div class="tools"><button class="search-btn" type="button" data-search-open aria-haspopup="dialog"><svg class="i" viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.75" fill="none" stroke="currentColor" stroke-width="2"/><path d="M13 13l5 5" stroke="currentColor" stroke-width="2" stroke-linecap="square"/></svg><span class="search-label">Search</span><kbd>/</kbd></button><a class="tool" href="https://github.com/bonijoao/oddity" rel="noopener" aria-label="oddity on GitHub"><svg class="i" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a><button class="tool" type="button" data-theme-toggle aria-label="Toggle dark theme"><svg class="i" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.25" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 2.75a7.25 7.25 0 010 14.5z" fill="currentColor"/></svg></button></div></div></header><button class="side-toggle" type="button" aria-expanded="false" aria-controls="sidebar"><svg class="i" viewBox="0 0 20 20" aria-hidden="true"><path d="M2 5h16M2 10h16M2 15h16" stroke="currentColor" stroke-width="2"/></svg><span>Contents</span></button><div class="doc-grid"><nav class="sidebar" id="sidebar" aria-label="Documentation"><p class="side-h">Guides</p><ul><li><a href="../guides/getting-started.html">Getting started</a></li><li><a href="../guides/recipes.html" aria-current="page">Outlier scores and filtering with recipes</a></li></ul><p class="side-h">Reference</p><ul><li><a href="../reference/index.html">Overview</a></li><li class="sub">Package</li><li><a href="../reference/oddity-package.html"><code>oddity-package</code></a></li><li class="sub">Detectors</li><li><a href="../reference/ecod.html"><code>ecod()</code></a></li><li><a href="../reference/copod.html"><code>copod()</code></a></li><li class="sub">Prediction</li><li><a href="../reference/predict.oddity_fit.html"><code>predict()</code></a></li><li class="sub">Tidy methods</li><li><a href="../reference/augment.oddity_fit.html"><code>augment()</code></a></li><li><a href="../reference/tidy.oddity_ecod.html"><code>tidy()</code></a></li><li><a href="../reference/print.oddity_fit.html"><code>print()</code></a></li><li><a href="../reference/reexports.html"><code>reexports</code></a></li><li class="sub">recipes steps</li><li><a href="../reference/step_oddity_score.html"><code>step_oddity_score()</code></a></li><li><a href="../reference/step_oddity_filter.html"><code>step_oddity_filter()</code></a></li></ul><p class="side-h">Project</p><ul><li><a href="../changelog.html">Changelog</a></li><li><a href="../cite.html">Cite and authors</a></li><li><a href="https://github.com/bonijoao/oddity" rel="noopener">GitHub repository</a></li><li><a href="https://github.com/bonijoao/oddity/issues" rel="noopener">Report an issue</a></li></ul></nav><main id="main" tabindex="-1"><header class="opener"><h1>Outlier scores and filtering with recipes</h1><p class="source">Source <a href="https://github.com/bonijoao/oddity/blob/main/vignettes/recipes.Rmd" rel="noopener"><code>vignettes/recipes.Rmd</code></a></p></header><div class="doc-body"><article class="prose"><p><strong>oddity</strong> provides two <a href="https://recipes.tidymodels.org/" rel="noopener">recipes</a> steps:</p>
+<ul>
+<li>
+<a href="../reference/step_oddity_score.html"><code>step_oddity_score()</code></a> adds the outlier score of each row as a new column,
+which a model can use as a predictor;</li>
+<li>
+<a href="../reference/step_oddity_filter.html"><code>step_oddity_filter()</code></a> removes the outlying rows of the training data.</li>
+</ul>
+<p>Both fit ECOD (the default) or COPOD to the selected columns when the recipe
+is prepared, and score rows against that fit when it is baked. This vignette
+assumes you know the basics of the package, covered in
+<a href="getting-started.html"><code>vignette("oddity")</code></a>, and of recipes.</p>
+<p>The code needs the recipes package and, for the workflow examples, workflows
+and parsnip. If they are not installed, the code below is shown but not run.</p>
+<h2 id="data">Data<a class="anchor" href="#data" aria-label="Link to this section">#</a>
+</h2>
+<p>We simulate a regression problem: three predictors and an outcome that
+depends linearly on them. Six of the 300 training rows have values far from
+the bulk in all three predictors, and an outcome that does not follow the
+linear relation.</p>
+<div class="code" data-lang="r"><pre tabindex="0"><code><span><span class='kw'><a href='https://rdrr.io/r/base/library.html'>library</a></span><span class='op'>(</span><span class='va'><a href='https://bonijoao.github.io/oddity/'>oddity</a></span><span class='op'>)</span></span>
+<span><span class='kw'><a href='https://rdrr.io/r/base/library.html'>library</a></span><span class='op'>(</span><span class='va'><a href='https://github.com/tidymodels/recipes'>recipes</a></span><span class='op'>)</span></span>
+<span></span>
+<span><span class='fu'><a href='https://rdrr.io/r/base/Random.html'>set.seed</a></span><span class='op'>(</span><span class='fl'>1</span><span class='op'>)</span></span>
+<span><span class='va'>make_data</span> <span class='op'>&lt;-</span> <span class='kw'>function</span><span class='op'>(</span><span class='va'>n</span><span class='op'>)</span> <span class='op'>{</span></span>
+<span>  <span class='va'>x1</span> <span class='op'>&lt;-</span> <span class='fu'><a href='https://rdrr.io/r/stats/Normal.html'>rnorm</a></span><span class='op'>(</span><span class='va'>n</span><span class='op'>)</span></span>
+<span>  <span class='va'>x2</span> <span class='op'>&lt;-</span> <span class='fu'><a href='https://rdrr.io/r/stats/Normal.html'>rnorm</a></span><span class='op'>(</span><span class='va'>n</span><span class='op'>)</span></span>
+<span>  <span class='va'>x3</span> <span class='op'>&lt;-</span> <span class='fu'><a href='https://rdrr.io/r/stats/Uniform.html'>runif</a></span><span class='op'>(</span><span class='va'>n</span><span class='op'>)</span></span>
+<span>  <span class='fu'><a href='https://rdrr.io/r/base/data.frame.html'>data.frame</a></span><span class='op'>(</span><span class='va'>x1</span>, <span class='va'>x2</span>, <span class='va'>x3</span>, y <span class='op'>=</span> <span class='fl'>1</span> <span class='op'>+</span> <span class='fl'>2</span> <span class='op'>*</span> <span class='va'>x1</span> <span class='op'>-</span> <span class='va'>x2</span> <span class='op'>+</span> <span class='va'>x3</span> <span class='op'>+</span> <span class='fu'><a href='https://rdrr.io/r/stats/Normal.html'>rnorm</a></span><span class='op'>(</span><span class='va'>n</span>, sd <span class='op'>=</span> <span class='fl'>0.5</span><span class='op'>)</span><span class='op'>)</span></span>
+<span><span class='op'>}</span></span>
+<span><span class='va'>train</span> <span class='op'>&lt;-</span> <span class='fu'>make_data</span><span class='op'>(</span><span class='fl'>300</span><span class='op'>)</span></span>
+<span><span class='va'>odd</span> <span class='op'>&lt;-</span> <span class='fl'>295</span><span class='op'>:</span><span class='fl'>300</span></span>
+<span><span class='va'>train</span><span class='op'>$</span><span class='va'>x1</span><span class='op'>[</span><span class='va'>odd</span><span class='op'>]</span> <span class='op'>&lt;-</span> <span class='fu'><a href='https://rdrr.io/r/stats/Normal.html'>rnorm</a></span><span class='op'>(</span><span class='fl'>6</span>, mean <span class='op'>=</span> <span class='fl'>4</span>, sd <span class='op'>=</span> <span class='fl'>0.5</span><span class='op'>)</span></span>
+<span><span class='va'>train</span><span class='op'>$</span><span class='va'>x2</span><span class='op'>[</span><span class='va'>odd</span><span class='op'>]</span> <span class='op'>&lt;-</span> <span class='fu'><a href='https://rdrr.io/r/stats/Normal.html'>rnorm</a></span><span class='op'>(</span><span class='fl'>6</span>, mean <span class='op'>=</span> <span class='op'>-</span><span class='fl'>4</span>, sd <span class='op'>=</span> <span class='fl'>0.5</span><span class='op'>)</span></span>
+<span><span class='va'>train</span><span class='op'>$</span><span class='va'>x3</span><span class='op'>[</span><span class='va'>odd</span><span class='op'>]</span> <span class='op'>&lt;-</span> <span class='fu'><a href='https://rdrr.io/r/stats/Uniform.html'>runif</a></span><span class='op'>(</span><span class='fl'>6</span>, <span class='fl'>1.2</span>, <span class='fl'>1.5</span><span class='op'>)</span></span>
+<span><span class='va'>train</span><span class='op'>$</span><span class='va'>y</span><span class='op'>[</span><span class='va'>odd</span><span class='op'>]</span> <span class='op'>&lt;-</span> <span class='fu'><a href='https://rdrr.io/r/stats/Normal.html'>rnorm</a></span><span class='op'>(</span><span class='fl'>6</span>, mean <span class='op'>=</span> <span class='op'>-</span><span class='fl'>10</span><span class='op'>)</span></span>
+<span><span class='va'>test</span> <span class='op'>&lt;-</span> <span class='fu'>make_data</span><span class='op'>(</span><span class='fl'>50</span><span class='op'>)</span></span></code></pre></div>
+<h2 id="an-outlier-score-as-a-feature">An outlier score as a feature<a class="anchor" href="#an-outlier-score-as-a-feature" aria-label="Link to this section">#</a>
+</h2>
+<p><a href="../reference/step_oddity_score.html"><code>step_oddity_score()</code></a> takes the columns to score with the usual recipes
+selectors. Here the detector sees the three predictors, and the new column
+gets the role <code>"predictor"</code>.</p>
+<div class="code" data-lang="r"><pre tabindex="0"><code><span><span class='va'>rec_score</span> <span class='op'>&lt;-</span> <span class='fu'><a href='https://recipes.tidymodels.org/reference/recipe.html'>recipe</a></span><span class='op'>(</span><span class='va'>y</span> <span class='op'>~</span> <span class='va'>.</span>, data <span class='op'>=</span> <span class='va'>train</span><span class='op'>)</span> <span class='op'>|&gt;</span></span>
+<span>  <span class='fu'><a href='../reference/step_oddity_score.html'>step_oddity_score</a></span><span class='op'>(</span><span class='fu'><a href='https://recipes.tidymodels.org/reference/has_role.html'>all_numeric_predictors</a></span><span class='op'>(</span><span class='op'>)</span><span class='op'>)</span></span>
+<span><span class='va'>rec_score</span></span>
+<span><span class='co out'>#&gt; </span></span>
+<span><span class='co out'>#&gt; ── Recipe ──────────────────────────────────────────────────────────────────────</span></span>
+<span><span class='co out'>#&gt; </span></span>
+<span><span class='co out'>#&gt; ── Inputs</span></span>
+<span><span class='co out'>#&gt; Number of variables by role</span></span>
+<span><span class='co out'>#&gt; outcome:   1</span></span>
+<span><span class='co out'>#&gt; predictor: 3</span></span>
+<span><span class='co out'>#&gt; </span></span>
+<span><span class='co out'>#&gt; ── Operations</span></span>
+<span><span class='co out'>#&gt; • Outlier scores (ECOD) for: all_numeric_predictors()</span></span></code></pre></div>
+<p>After <a href="https://recipes.tidymodels.org/reference/prep.html" rel="noopener"><code>prep()</code></a>, <a href="https://recipes.tidymodels.org/reference/bake.html" rel="noopener"><code>bake()</code></a> returns the data plus the score, in a column named
+after the method, <code>.oddity_ecod</code>. Higher scores are more
+outlying.</p>
+<div class="code" data-lang="r"><pre tabindex="0"><code><span><span class='va'>prepped_score</span> <span class='op'>&lt;-</span> <span class='fu'><a href='https://recipes.tidymodels.org/reference/prep.html'>prep</a></span><span class='op'>(</span><span class='va'>rec_score</span><span class='op'>)</span></span>
+<span><span class='va'>baked</span> <span class='op'>&lt;-</span> <span class='fu'><a href='https://recipes.tidymodels.org/reference/bake.html'>bake</a></span><span class='op'>(</span><span class='va'>prepped_score</span>, new_data <span class='op'>=</span> <span class='cn'>NULL</span><span class='op'>)</span></span>
+<span><span class='fu'><a href='https://rdrr.io/r/utils/head.html'>head</a></span><span class='op'>(</span><span class='va'>baked</span><span class='op'>)</span></span>
+<span><span class='co out'>#&gt; # A tibble: 6 × 5</span></span>
+<span><span class='co out'>#&gt;       x1     x2    x3       y .oddity_ecod</span></span>
+<span><span class='co out'>#&gt;    &lt;dbl&gt;  &lt;dbl&gt; &lt;dbl&gt;   &lt;dbl&gt;        &lt;dbl&gt;</span></span>
+<span><span class='co out'>#&gt; 1 -0.626  0.894 0.367 -1.51           4.05</span></span>
+<span><span class='co out'>#&gt; 2  0.184 -1.05  0.741  2.73           3.89</span></span>
+<span><span class='co out'>#&gt; 3 -0.836  1.97  0.934 -2.33           7.83</span></span>
+<span><span class='co out'>#&gt; 4  1.60  -0.384 0.673  5.58           4.59</span></span>
+<span><span class='co out'>#&gt; 5  0.330  1.65  0.701  0.0608         5.08</span></span>
+<span><span class='co out'>#&gt; 6 -0.820  1.51  0.848 -2.32           6.12</span></span></code></pre></div>
+<p>The planted rows have the highest scores of the training data:</p>
+<div class="code" data-lang="r"><pre tabindex="0"><code><span><span class='va'>top</span> <span class='op'>&lt;-</span> <span class='fu'><a href='https://rdrr.io/r/utils/head.html'>head</a></span><span class='op'>(</span><span class='fu'><a href='https://rdrr.io/r/base/order.html'>order</a></span><span class='op'>(</span><span class='va'>baked</span><span class='op'>$</span><span class='va'>.oddity_ecod</span>, decreasing <span class='op'>=</span> <span class='cn'>TRUE</span><span class='op'>)</span>, <span class='fu'><a href='https://rdrr.io/r/base/length.html'>length</a></span><span class='op'>(</span><span class='va'>odd</span><span class='op'>)</span><span class='op'>)</span></span>
+<span><span class='va'>top</span></span>
+<span><span class='co out'>#&gt; [1] 299 296 295 298 300 297</span></span>
+<span><span class='fu'><a href='https://generics.r-lib.org/reference/setops.html'>setequal</a></span><span class='op'>(</span><span class='va'>top</span>, <span class='va'>odd</span><span class='op'>)</span></span>
+<span><span class='co out'>#&gt; [1] TRUE</span></span></code></pre></div>
+<p>Inside a workflow, the step is prepared on the training data when the
+workflow is fitted, and applied to new data when it predicts. The score then
+enters the linear model like any other predictor.</p>
+<div class="code" data-lang="r"><pre tabindex="0"><code><span><span class='kw'><a href='https://rdrr.io/r/base/library.html'>library</a></span><span class='op'>(</span><span class='va'><a href='https://github.com/tidymodels/workflows'>workflows</a></span><span class='op'>)</span></span>
+<span><span class='kw'><a href='https://rdrr.io/r/base/library.html'>library</a></span><span class='op'>(</span><span class='va'><a href='https://github.com/tidymodels/parsnip'>parsnip</a></span><span class='op'>)</span></span>
+<span></span>
+<span><span class='va'>wf_score</span> <span class='op'>&lt;-</span> <span class='fu'><a href='https://workflows.tidymodels.org/reference/workflow.html'>workflow</a></span><span class='op'>(</span><span class='va'>rec_score</span>, <span class='fu'><a href='https://parsnip.tidymodels.org/reference/linear_reg.html'>linear_reg</a></span><span class='op'>(</span><span class='op'>)</span><span class='op'>)</span></span>
+<span><span class='va'>fit_score</span> <span class='op'>&lt;-</span> <span class='fu'><a href='https://generics.r-lib.org/reference/fit.html'>fit</a></span><span class='op'>(</span><span class='va'>wf_score</span>, data <span class='op'>=</span> <span class='va'>train</span><span class='op'>)</span></span>
+<span><span class='fu'><a href='https://rdrr.io/r/stats/coef.html'>coef</a></span><span class='op'>(</span><span class='fu'><a href='https://hardhat.tidymodels.org/reference/hardhat-extract.html'>extract_fit_engine</a></span><span class='op'>(</span><span class='va'>fit_score</span><span class='op'>)</span><span class='op'>)</span></span>
+<span><span class='co out'>#&gt;  (Intercept)           x1           x2           x3 .oddity_ecod </span></span>
+<span><span class='co out'>#&gt;    5.8292453    0.9820337   -0.2126452   -1.4190687   -0.8084677</span></span>
+<span><span class='fu'><a href='https://rdrr.io/r/stats/predict.html'>predict</a></span><span class='op'>(</span><span class='va'>fit_score</span>, new_data <span class='op'>=</span> <span class='fu'><a href='https://rdrr.io/r/utils/head.html'>head</a></span><span class='op'>(</span><span class='va'>test</span><span class='op'>)</span><span class='op'>)</span></span>
+<span><span class='co out'>#&gt; # A tibble: 6 × 1</span></span>
+<span><span class='co out'>#&gt;    .pred</span></span>
+<span><span class='co out'>#&gt;    &lt;dbl&gt;</span></span>
+<span><span class='co out'>#&gt; 1  1.49 </span></span>
+<span><span class='co out'>#&gt; 2  0.398</span></span>
+<span><span class='co out'>#&gt; 3  2.63 </span></span>
+<span><span class='co out'>#&gt; 4  0.392</span></span>
+<span><span class='co out'>#&gt; 5 -1.48 </span></span>
+<span><span class='co out'>#&gt; 6 -1.01</span></span></code></pre></div>
+<p>Whether the score helps a model depends on the problem. Here it does not
+rescue the linear model: one linear term in the score cannot absorb the
+planted rows, and the coefficients of <code>x1</code>, <code>x2</code> and <code>x3</code> stay far from those
+of the simulation, <code>2</code>, <code>-1</code> and <code>1</code>. Removing the planted rows from the
+training data, as in the next section, works better for this model.</p>
+<h2 id="removing-outlying-training-rows">Removing outlying training rows<a class="anchor" href="#removing-outlying-training-rows" aria-label="Link to this section">#</a>
+</h2>
+<p><a href="../reference/step_oddity_filter.html"><code>step_oddity_filter()</code></a> fits the detector to the selected columns and removes
+the rows whose score is above a threshold. With <code>contamination</code>, the
+threshold is the <code>1 - contamination</code> quantile of the scores of the training
+rows, so about that share of the training rows is removed.</p>
+<div class="code" data-lang="r"><pre tabindex="0"><code><span><span class='va'>rec_filter</span> <span class='op'>&lt;-</span> <span class='fu'><a href='https://recipes.tidymodels.org/reference/recipe.html'>recipe</a></span><span class='op'>(</span><span class='va'>y</span> <span class='op'>~</span> <span class='va'>.</span>, data <span class='op'>=</span> <span class='va'>train</span><span class='op'>)</span> <span class='op'>|&gt;</span></span>
+<span>  <span class='fu'><a href='../reference/step_oddity_filter.html'>step_oddity_filter</a></span><span class='op'>(</span><span class='fu'><a href='https://recipes.tidymodels.org/reference/has_role.html'>all_numeric_predictors</a></span><span class='op'>(</span><span class='op'>)</span>, contamination <span class='op'>=</span> <span class='fl'>0.05</span><span class='op'>)</span></span>
+<span><span class='va'>prepped_filter</span> <span class='op'>&lt;-</span> <span class='fu'><a href='https://recipes.tidymodels.org/reference/prep.html'>prep</a></span><span class='op'>(</span><span class='va'>rec_filter</span><span class='op'>)</span></span>
+<span><span class='va'>prepped_filter</span></span>
+<span><span class='co out'>#&gt; </span></span>
+<span><span class='co out'>#&gt; ── Recipe ──────────────────────────────────────────────────────────────────────</span></span>
+<span><span class='co out'>#&gt; </span></span>
+<span><span class='co out'>#&gt; ── Inputs</span></span>
+<span><span class='co out'>#&gt; Number of variables by role</span></span>
+<span><span class='co out'>#&gt; outcome:   1</span></span>
+<span><span class='co out'>#&gt; predictor: 3</span></span>
+<span><span class='co out'>#&gt; </span></span>
+<span><span class='co out'>#&gt; ── Training information</span></span>
+<span><span class='co out'>#&gt; Training data contained 300 data points and no incomplete rows.</span></span>
+<span><span class='co out'>#&gt; </span></span>
+<span><span class='co out'>#&gt; ── Operations</span></span>
+<span><span class='co out'>#&gt; • Outlier filter (ECOD, contamination = 0.05) for: x1, x2, x3 | Trained</span></span></code></pre></div>
+<p>The training data as returned by <code>bake(new_data = NULL)</code>, or
+<a href="https://recipes.tidymodels.org/reference/juice.html" rel="noopener"><code>juice()</code></a>, has lost the outlying rows:</p>
+<div class="code" data-lang="r"><pre tabindex="0"><code><span><span class='va'>filtered</span> <span class='op'>&lt;-</span> <span class='fu'><a href='https://recipes.tidymodels.org/reference/bake.html'>bake</a></span><span class='op'>(</span><span class='va'>prepped_filter</span>, new_data <span class='op'>=</span> <span class='cn'>NULL</span><span class='op'>)</span></span>
+<span><span class='fu'><a href='https://rdrr.io/r/base/nrow.html'>nrow</a></span><span class='op'>(</span><span class='va'>train</span><span class='op'>)</span></span>
+<span><span class='co out'>#&gt; [1] 300</span></span>
+<span><span class='fu'><a href='https://rdrr.io/r/base/nrow.html'>nrow</a></span><span class='op'>(</span><span class='va'>filtered</span><span class='op'>)</span></span>
+<span><span class='co out'>#&gt; [1] 285</span></span>
+<span><span class='fl'>1</span> <span class='op'>-</span> <span class='fu'><a href='https://rdrr.io/r/base/nrow.html'>nrow</a></span><span class='op'>(</span><span class='va'>filtered</span><span class='op'>)</span> <span class='op'>/</span> <span class='fu'><a href='https://rdrr.io/r/base/nrow.html'>nrow</a></span><span class='op'>(</span><span class='va'>train</span><span class='op'>)</span></span>
+<span><span class='co out'>#&gt; [1] 0.05</span></span></code></pre></div>
+<p>Which rows were removed? The values of <code>x1</code> are all distinct, so they
+identify the rows. All the planted ones are among the removed rows:</p>
+<div class="code" data-lang="r"><pre tabindex="0"><code><span><span class='va'>removed</span> <span class='op'>&lt;-</span> <span class='fu'><a href='https://rdrr.io/r/base/which.html'>which</a></span><span class='op'>(</span><span class='op'>!</span><span class='va'>train</span><span class='op'>$</span><span class='va'>x1</span> <span class='op'><a href='https://rdrr.io/r/base/match.html'>%in%</a></span> <span class='va'>filtered</span><span class='op'>$</span><span class='va'>x1</span><span class='op'>)</span></span>
+<span><span class='va'>removed</span></span>
+<span><span class='co out'>#&gt;  [1]  24  61 185 195 206 226 231 232 257 295 296 297 298 299 300</span></span>
+<span><span class='fu'><a href='https://rdrr.io/r/base/all.html'>all</a></span><span class='op'>(</span><span class='va'>odd</span> <span class='op'><a href='https://rdrr.io/r/base/match.html'>%in%</a></span> <span class='va'>removed</span><span class='op'>)</span></span>
+<span><span class='co out'>#&gt; [1] TRUE</span></span></code></pre></div>
+<p>The step has <code>skip = TRUE</code> by default, so it is skipped when new data is
+baked: every row of new data is kept, and a model gets a prediction for each
+one.</p>
+<div class="code" data-lang="r"><pre tabindex="0"><code><span><span class='fu'><a href='https://rdrr.io/r/base/nrow.html'>nrow</a></span><span class='op'>(</span><span class='va'>test</span><span class='op'>)</span></span>
+<span><span class='co out'>#&gt; [1] 50</span></span>
+<span><span class='fu'><a href='https://rdrr.io/r/base/nrow.html'>nrow</a></span><span class='op'>(</span><span class='fu'><a href='https://recipes.tidymodels.org/reference/bake.html'>bake</a></span><span class='op'>(</span><span class='va'>prepped_filter</span>, new_data <span class='op'>=</span> <span class='va'>test</span><span class='op'>)</span><span class='op'>)</span></span>
+<span><span class='co out'>#&gt; [1] 50</span></span></code></pre></div>
+<p>The same holds inside a workflow. The model is fitted to the filtered
+training rows, and <a href="https://rdrr.io/r/stats/predict.html" rel="noopener"><code>predict()</code></a> returns one prediction per row of new data.</p>
+<div class="code" data-lang="r"><pre tabindex="0"><code><span><span class='va'>fit_filter</span> <span class='op'>&lt;-</span> <span class='fu'><a href='https://generics.r-lib.org/reference/fit.html'>fit</a></span><span class='op'>(</span><span class='fu'><a href='https://workflows.tidymodels.org/reference/workflow.html'>workflow</a></span><span class='op'>(</span><span class='va'>rec_filter</span>, <span class='fu'><a href='https://parsnip.tidymodels.org/reference/linear_reg.html'>linear_reg</a></span><span class='op'>(</span><span class='op'>)</span><span class='op'>)</span>, data <span class='op'>=</span> <span class='va'>train</span><span class='op'>)</span></span>
+<span><span class='fu'><a href='https://rdrr.io/r/stats/coef.html'>coef</a></span><span class='op'>(</span><span class='fu'><a href='https://hardhat.tidymodels.org/reference/hardhat-extract.html'>extract_fit_engine</a></span><span class='op'>(</span><span class='va'>fit_filter</span><span class='op'>)</span><span class='op'>)</span></span>
+<span><span class='co out'>#&gt; (Intercept)          x1          x2          x3 </span></span>
+<span><span class='co out'>#&gt;   0.9557671   2.0037988  -0.9660327   1.0631596</span></span>
+<span><span class='fu'><a href='https://rdrr.io/r/base/nrow.html'>nrow</a></span><span class='op'>(</span><span class='fu'><a href='https://rdrr.io/r/stats/predict.html'>predict</a></span><span class='op'>(</span><span class='va'>fit_filter</span>, new_data <span class='op'>=</span> <span class='va'>test</span><span class='op'>)</span><span class='op'>)</span></span>
+<span><span class='co out'>#&gt; [1] 50</span></span></code></pre></div>
+<p>The coefficients are now close to those of the simulation, <code>1</code>, <code>2</code>, <code>-1</code>
+and <code>1</code>. Set <code>skip = FALSE</code> only if new data should be filtered too, for
+instance to screen incoming data rather than to make predictions.</p>
+<h2 id="choosing-a-threshold">Choosing a threshold<a class="anchor" href="#choosing-a-threshold" aria-label="Link to this section">#</a>
+</h2>
+<p><code>contamination</code> is the simplest way to set the cut-off, but you may prefer a
+fixed score. <a href="https://generics.r-lib.org/reference/tidy.html" rel="noopener"><code>tidy()</code></a> of the prepared step reports the threshold it uses and
+the 50%, 90%, 95% and 99% quantiles (<code>q50</code> to <code>q99</code>) of the training scores,
+on the scale the step compares with the threshold.</p>
+<div class="code" data-lang="r"><pre tabindex="0"><code><span><span class='va'>filter_info</span> <span class='op'>&lt;-</span> <span class='fu'><a href='https://generics.r-lib.org/reference/tidy.html'>tidy</a></span><span class='op'>(</span><span class='va'>prepped_filter</span>, number <span class='op'>=</span> <span class='fl'>1</span><span class='op'>)</span></span>
+<span><span class='va'>filter_info</span></span>
+<span><span class='co out'>#&gt; # A tibble: 3 × 8</span></span>
+<span><span class='co out'>#&gt;   terms method threshold   q50   q90   q95   q99 id                 </span></span>
+<span><span class='co out'>#&gt;   &lt;chr&gt; &lt;chr&gt;      &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt; &lt;chr&gt;              </span></span>
+<span><span class='co out'>#&gt; 1 x1    ecod        7.85  4.60  6.99  7.85  13.1 oddity_filter_2ixPg</span></span>
+<span><span class='co out'>#&gt; 2 x2    ecod        7.85  4.60  6.99  7.85  13.1 oddity_filter_2ixPg</span></span>
+<span><span class='co out'>#&gt; 3 x3    ecod        7.85  4.60  6.99  7.85  13.1 oddity_filter_2ixPg</span></span></code></pre></div>
+<p>There is one row per selected column, all with the same values. The <code>q95</code>
+column matches the threshold of <code>contamination = 0.05</code>. To remove only the
+most extreme rows, pass a higher quantile, such as <code>q99</code>, as <code>threshold</code>:</p>
+<div class="code" data-lang="r"><pre tabindex="0"><code><span><span class='va'>cutoff</span> <span class='op'>&lt;-</span> <span class='va'>filter_info</span><span class='op'>$</span><span class='va'>q99</span><span class='op'>[</span><span class='fl'>1</span><span class='op'>]</span></span>
+<span><span class='va'>rec_strict</span> <span class='op'>&lt;-</span> <span class='fu'><a href='https://recipes.tidymodels.org/reference/recipe.html'>recipe</a></span><span class='op'>(</span><span class='va'>y</span> <span class='op'>~</span> <span class='va'>.</span>, data <span class='op'>=</span> <span class='va'>train</span><span class='op'>)</span> <span class='op'>|&gt;</span></span>
+<span>  <span class='fu'><a href='../reference/step_oddity_filter.html'>step_oddity_filter</a></span><span class='op'>(</span><span class='fu'><a href='https://recipes.tidymodels.org/reference/has_role.html'>all_numeric_predictors</a></span><span class='op'>(</span><span class='op'>)</span>, threshold <span class='op'>=</span> <span class='va'>cutoff</span><span class='op'>)</span></span>
+<span><span class='fu'><a href='https://rdrr.io/r/base/nrow.html'>nrow</a></span><span class='op'>(</span><span class='fu'><a href='https://recipes.tidymodels.org/reference/bake.html'>bake</a></span><span class='op'>(</span><span class='fu'><a href='https://recipes.tidymodels.org/reference/prep.html'>prep</a></span><span class='op'>(</span><span class='va'>rec_strict</span><span class='op'>)</span>, new_data <span class='op'>=</span> <span class='cn'>NULL</span><span class='op'>)</span><span class='op'>)</span></span>
+<span><span class='co out'>#&gt; [1] 297</span></span></code></pre></div>
+<p>This removes about 1% of the training rows, the most extreme ones. A fixed
+threshold is a number on the score scale of this detector and these
+columns. Scores grow with the number of columns, since each column adds its
+contribution, so read the quantiles again when the selected columns change.</p>
+<h2 id="why-baked-scores-are-comparable-across-batches">Why baked scores are comparable across batches<a class="anchor" href="#why-baked-scores-are-comparable-across-batches" aria-label="Link to this section">#</a>
+</h2>
+<p>When the steps bake data, each row is scored with
+<code>predict(fit, new_data, reference = "train")</code>: it is compared with the
+training data only. Its tail probability in a column is
+<code>(count + 1) / (n + 1)</code>, where <code>count</code> is the number of training values at or
+beyond it and <code>n</code> the number of training rows, as if the row had arrived
+alone; unlike PyOD scoring that single row, the skewness, and so the tail used
+for each column, stays that of the training data. A row therefore gets the
+same score in any batch.</p>
+<div class="code" data-lang="r"><pre tabindex="0"><code><span><span class='va'>all_rows</span> <span class='op'>&lt;-</span> <span class='fu'><a href='https://recipes.tidymodels.org/reference/bake.html'>bake</a></span><span class='op'>(</span><span class='va'>prepped_score</span>, new_data <span class='op'>=</span> <span class='va'>test</span><span class='op'>)</span><span class='op'>$</span><span class='va'>.oddity_ecod</span></span>
+<span><span class='va'>three_rows</span> <span class='op'>&lt;-</span> <span class='fu'><a href='https://recipes.tidymodels.org/reference/bake.html'>bake</a></span><span class='op'>(</span><span class='va'>prepped_score</span>, new_data <span class='op'>=</span> <span class='va'>test</span><span class='op'>[</span><span class='fl'>1</span><span class='op'>:</span><span class='fl'>3</span>, <span class='op'>]</span><span class='op'>)</span><span class='op'>$</span><span class='va'>.oddity_ecod</span></span>
+<span><span class='fu'><a href='https://rdrr.io/r/base/all.equal.html'>all.equal</a></span><span class='op'>(</span><span class='va'>all_rows</span><span class='op'>[</span><span class='fl'>1</span><span class='op'>:</span><span class='fl'>3</span><span class='op'>]</span>, <span class='va'>three_rows</span><span class='op'>)</span></span>
+<span><span class='co out'>#&gt; [1] TRUE</span></span></code></pre></div>
+<p>This makes the score a deterministic function of the row, which is what a
+preprocessing step needs: the feature a model sees for a row does not depend
+on what else is in the batch, and the filter removes a row or keeps it
+whatever its neighbours. With <code>reference = "train+new"</code>, as in PyOD's
+<code>decision_function()</code>, the scores of a batch would depend on all of its rows.</p>
+<p>The training rows are scored in the same way, so their baked scores are a
+little lower than the training scores of the fitted detector, <code>predict(fit)</code>,
+which match PyOD: in the recipe, each training row is counted once in the
+training data and once as the row being scored. Training rows and new rows
+are then on the same scale. This is why the threshold of
+<a href="../reference/step_oddity_filter.html"><code>step_oddity_filter()</code></a> is computed from these baked scores and is not
+<code>fit$threshold</code>.</p>
+<div class="code" data-lang="r"><pre tabindex="0"><code><span><span class='va'>fit</span> <span class='op'>&lt;-</span> <span class='fu'><a href='../reference/ecod.html'>ecod</a></span><span class='op'>(</span><span class='va'>train</span><span class='op'>[</span><span class='fu'><a href='https://rdrr.io/r/base/c.html'>c</a></span><span class='op'>(</span><span class='st'>"x1"</span>, <span class='st'>"x2"</span>, <span class='st'>"x3"</span><span class='op'>)</span><span class='op'>]</span><span class='op'>)</span></span>
+<span><span class='fu'><a href='https://rdrr.io/r/utils/head.html'>head</a></span><span class='op'>(</span><span class='fu'><a href='https://rdrr.io/r/stats/predict.html'>predict</a></span><span class='op'>(</span><span class='va'>fit</span><span class='op'>)</span><span class='op'>)</span></span>
+<span><span class='co out'>#&gt; [1] 4.080599 3.919725 8.014736 4.638367 5.154711 6.197860</span></span>
+<span><span class='fu'><a href='https://rdrr.io/r/utils/head.html'>head</a></span><span class='op'>(</span><span class='va'>baked</span><span class='op'>$</span><span class='va'>.oddity_ecod</span><span class='op'>)</span></span>
+<span><span class='co out'>#&gt; [1] 4.050366 3.890221 7.832549 4.585620 5.076660 6.123724</span></span></code></pre></div>
+<h2 id="references">References<a class="anchor" href="#references" aria-label="Link to this section">#</a>
+</h2>
+<p>Li, Z., Zhao, Y., Botta, N., Ionescu, C. and Hu, X. (2020). COPOD:
+Copula-based outlier detection. In <em>2020 IEEE International Conference on Data
+Mining (ICDM)</em>, 1118--1123. <a href="https://doi.org/10.1109/ICDM50108.2020.00135" rel="noopener">https://doi.org/10.1109/ICDM50108.2020.00135</a></p>
+<p>Li, Z., Zhao, Y., Hu, X., Botta, N., Ionescu, C. and Chen, G. H. (2022). ECOD:
+Unsupervised outlier detection using empirical cumulative distribution
+functions. <em>IEEE Transactions on Knowledge and Data Engineering</em>.
+<a href="https://doi.org/10.1109/TKDE.2022.3159580" rel="noopener">https://doi.org/10.1109/TKDE.2022.3159580</a></p>
+</article><aside class="toc" aria-labelledby="toc-h"><p class="toc-h" id="toc-h">On this page</p><ol><li><a href="#data">Data</a></li><li><a href="#an-outlier-score-as-a-feature">An outlier score as a feature</a></li><li><a href="#removing-outlying-training-rows">Removing outlying training rows</a></li><li><a href="#choosing-a-threshold">Choosing a threshold</a></li><li><a href="#why-baked-scores-are-comparable-across-batches">Why baked scores are comparable across batches</a></li><li><a href="#references">References</a></li></ol></aside></div><nav class="pager" aria-label="Previous and next page"><a class="pg pg-prev" href="../guides/getting-started.html" rel="prev"><span class="pg-dir"><svg class="i arrow" viewBox="0 0 20 20" aria-hidden="true"><path d="M17 10H4M9 5l-5 5 5 5" fill="none" stroke="currentColor" stroke-width="2"/></svg> Previous</span><span class="pg-t">Getting started</span></a><a class="pg pg-next" href="../reference/index.html" rel="next"><span class="pg-dir">Next <svg class="i arrow" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h13M11 5l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2"/></svg></span><span class="pg-t">Reference</span></a></nav></main></div><footer class="site-foot"><div class="foot-in"><p class="foot-mark"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><circle cx="13" cy="19" r="9" fill="none" stroke="currentColor" stroke-width="4.5"/><circle cx="26.5" cy="5.5" r="4.5" class="logo-dot"/></svg><span>oddity 0.1.0</span></p><p class="foot-text">Native R implementations of ECOD and COPOD. MIT licence. By João Paulo Assis Bonifácio, Pedro Mambelli Fernandes and Geraldo Magela da Cruz Pereira.</p><ul class="foot-links"><li><a href="https://github.com/bonijoao/oddity" rel="noopener">GitHub</a></li><li><a href="https://github.com/bonijoao/oddity/issues" rel="noopener">Issues</a></li><li><a href="../changelog.html">Changelog</a></li><li><a href="../cite.html">Cite</a></li></ul><p class="foot-build">Built from the package sources by <code>build.R</code> on 11 December 2026.</p></div></footer><dialog class="search" id="search" aria-label="Search the documentation"><form method="dialog" class="search-form" role="search"><svg class="i" viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.75" fill="none" stroke="currentColor" stroke-width="2"/><path d="M13 13l5 5" stroke="currentColor" stroke-width="2" stroke-linecap="square"/></svg><label class="vh" for="search-input">Search</label><input id="search-input" type="search" autocomplete="off" spellcheck="false" placeholder="Search functions, arguments, guides" aria-controls="search-results" aria-describedby="search-hint"><button type="submit" class="search-close" value="close" aria-label="Close search">Esc</button></form><p class="search-hint" id="search-hint">Type to search. Arrow keys move, Enter opens.</p><ul class="search-results" id="search-results" role="listbox" aria-label="Results"></ul></dialog></body></html>
