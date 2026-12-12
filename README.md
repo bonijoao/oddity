@@ -69,9 +69,9 @@ rows from the training data.
 
 ## Learn more
 
-- [Getting started](https://bonijoao.github.io/oddity/articles/oddity.html):
+- [Getting started](https://bonijoao.github.io/oddity/guides/getting-started.html):
   scores, thresholds, `contamination` and scoring new data.
-- [Outlier scores and filtering with recipes](https://bonijoao.github.io/oddity/articles/recipes.html):
+- [Outlier scores and filtering with recipes](https://bonijoao.github.io/oddity/guides/recipes.html):
   the two recipes steps inside a tidymodels workflow.
 
 ## References
