@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
-      # A block skipped for lack of a package is a failure here.
+      # What can't be checked for lack of a package is a failure here.
       SKILL_CHECK_STRICT: "true"
     steps:
       - uses: actions/checkout@v4
@@ -29,7 +29,7 @@ jobs:
         with:
           extra-packages: >-
             any::pkgload, any::yaml, any::MASS, any::dbscan, any::hardhat,
-            any::isotree, any::rsample, any::solitude, any::tune
+            any::isotree, any::remotes, any::rsample, any::solitude, any::tune
           needs: skills
 
       - name: Check the skill

@@ -76,9 +76,9 @@ Rscript skills/check.R
 ```
 
 `check.R` needs pkgload, yaml and the suggested packages of oddity, plus MASS,
-dbscan, hardhat, isotree, rsample, solitude and tune for some blocks. A block
-whose package is missing is skipped with a note; with `SKILL_CHECK_STRICT=true`,
-as in CI, it fails.
+dbscan, hardhat, isotree, remotes, rsample, solitude and tune for some blocks and
+names. Without one of these, what needs it is skipped with a note; with
+`SKILL_CHECK_STRICT=true`, as in CI, it fails.
 
 Rules for the blocks:
 

@@ -21,6 +21,8 @@ self <- sub("^--file=", "", grep("^--file=", commandArgs(), value = TRUE)[[1L]])
 self <- normalizePath(self, winslash = "/")
 source(file.path(dirname(self), "regen.R"), encoding = "UTF-8")
 pkg_dir <- dirname(dirname(self))
+# In strict mode (CI), what cannot be checked for lack of a package fails.
+strict <- identical(Sys.getenv("SKILL_CHECK_STRICT"), "true")
 
 # Packages whose functions the skill may name without `pkg::`.
 known_packages <- c(
@@ -272,7 +274,7 @@ run_blocks <- function(file) {
     absent <- needs[!vapply(needs, requireNamespace, logical(1), quietly = TRUE)]
     if (length(absent) > 0L) {
       text <- sprintf("line %d: block not run, missing %s", f$line, toString(absent))
-      if (identical(Sys.getenv("SKILL_CHECK_STRICT"), "true")) {
+      if (strict) {
         problems <- c(problems, text)
       } else {
         notes <- c(notes, text)
@@ -397,6 +399,10 @@ check_main <- function(skill_dir) {
     report("kb", short, check_blocks(file, blocks))
     named <- check_names(file, md, args, classes, fit_fields)
     report("names", short, named$problems)
+    if (strict) {
+      report("names", short, named$notes)
+      named$notes <- NULL
+    }
     ran <- run_in_process(file)
     report("run", short, ran$problems)
     cat(sprintf("%-28s %2d blocks run\n", short, ran$n_run))
