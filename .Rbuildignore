@@ -6,3 +6,4 @@
 ^vignettes/\.gitignore$
 ^cran-comments\.md$
 ^site$
+^skills$
