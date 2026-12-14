@@ -1,0 +1,25 @@
+name: Feature request
+description: A new detector, output or option.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What you are trying to do that oddity does not support today.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: >
+        What you would like to see. For a new detector, give the paper and say
+        whether it needs tuning parameters.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives
+      description: Workarounds or other packages you have tried.

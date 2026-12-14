@@ -1,0 +1,36 @@
+name: Bug report
+description: Something errors, or gives a wrong score, label or message.
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected and what you got instead.
+    validations:
+      required: true
+  - type: textarea
+    id: reprex
+    attributes:
+      label: Reproducible example
+      description: >
+        A minimal example, ideally made with `reprex::reprex()`. Use simulated
+        or built-in data if yours cannot be shared.
+      render: r
+    validations:
+      required: true
+  - type: textarea
+    id: pyod
+    attributes:
+      label: Comparison with PyOD (if relevant)
+      description: >
+        If the scores differ from PyOD, give the PyOD version and the code and
+        output from both.
+  - type: textarea
+    id: session
+    attributes:
+      label: Session info
+      description: Output of `sessionInfo()` (or `sessioninfo::session_info()`).
+      render: text
+    validations:
+      required: true

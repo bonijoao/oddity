@@ -1,0 +1,13 @@
+name: Question
+description: How to use oddity, or how to read its results.
+labels: ["question"]
+body:
+  - type: textarea
+    id: question
+    attributes:
+      label: Question
+      description: >
+        What you want to do or understand. A small example with simulated or
+        built-in data helps a lot.
+    validations:
+      required: true
